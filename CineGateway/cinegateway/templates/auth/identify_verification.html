@@ -1,0 +1,234 @@
+{% extends "cinegateway/base.html" %}
+{% block title %}Identity Verification{% endblock %}
+
+{% block extra_head %}
+<style>
+  .cg-input    { width:100%; background:#1c1a18; border:1px solid #4a4640; color:#f5f0e8; padding:10px 14px; font-size:14px; font-family:'DM Sans',sans-serif; transition:border-color .2s; }
+  .cg-input:focus    { outline:none; border-color:rgba(201,144,42,.6); }
+  .cg-file     { width:100%; background:#1c1a18; border:1px solid #4a4640; color:#f5f0e8; padding:10px 14px; font-size:14px; }
+  .field-label { display:block; font-size:11px; font-family:'DM Mono',monospace; color:rgba(245,240,232,.4); text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+  .field-error { color:#f87171; font-size:11px; margin-top:4px; font-family:'DM Mono',monospace; }
+
+  input[type="checkbox"].cg-checkbox {
+    appearance:none; width:20px; height:20px; min-width:20px;
+    border:1px solid #4a4640; background:#1c1a18;
+    cursor:pointer; position:relative; margin-top:2px;
+    transition:border-color .2s, background .2s;
+  }
+  input[type="checkbox"].cg-checkbox:checked { background:#c9902a; border-color:#c9902a; }
+  input[type="checkbox"].cg-checkbox:checked::after {
+    content:''; position:absolute; top:3px; left:6px;
+    width:5px; height:9px;
+    border:2px solid #0a0908; border-top:none; border-left:none;
+    transform:rotate(45deg);
+  }
+  input[type="checkbox"].cg-checkbox:focus-visible { outline:2px solid rgba(201,144,42,.6); outline-offset:2px; }
+
+  /* Privacy policy scroll box */
+  .pp-scroll {
+    max-height:280px; overflow-y:auto;
+    scrollbar-width:thin; scrollbar-color:#4a4640 #150f0a;
+  }
+  .pp-scroll::-webkit-scrollbar       { width:4px; }
+  .pp-scroll::-webkit-scrollbar-track { background:#150f0a; }
+  .pp-scroll::-webkit-scrollbar-thumb { background:#4a4640; border-radius:2px; }
+
+  #verify-submit:disabled { opacity:.4; cursor:not-allowed; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+
+  <div class="text-center mb-8 page-enter">
+    <p class="text-xs font-mono text-amber uppercase tracking-widest mb-2">Step 2 of 3 — Identity Verification</p>
+    <h1 class="font-display text-4xl font-semibold text-cream">Verify your identity</h1>
+    <p class="text-sm text-cream/40 mt-2">
+      Provide at least one government-issued ID.<br/>
+      All data is encrypted and handled per Indian law.
+    </p>
+  </div>
+
+  <div class="gold-divider mb-8 page-enter page-enter-1"></div>
+
+  <!-- ── Privacy Policy Box ───────────────────────────────────────── -->
+  <div class="cg-card mb-8 page-enter page-enter-1">
+    <div class="flex items-center gap-2 px-5 py-4 border-b border-slate2-border">
+      <svg class="w-4 h-4 text-amber/60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+      <span class="text-xs font-mono text-cream/40 uppercase tracking-widest">Privacy Policy — Identity Verification</span>
+    </div>
+
+    <div class="pp-scroll px-5 py-5 space-y-5 text-sm text-cream/60 leading-relaxed" tabindex="0">
+
+      <div>
+        <p class="font-semibold text-cream/80 mb-2">1. Purpose of Collection</p>
+        <p>The Company collects Aadhaar/PAN details solely for the purpose of identity verification, prevention of fraud, and compliance with <strong class="text-cream/75">"Know Your Customer" (KYC)</strong> norms as required by law. Your details will not be used for any commercial, marketing, or analytical purpose.</p>
+      </div>
+
+      <div>
+        <p class="font-semibold text-cream/80 mb-2">2. Data Storage &amp; Security</p>
+        <p>The Company shall not store Aadhaar numbers in a plain-text format. We follow industry-standard encryption protocols. Personal data will only be retained for as long as necessary to fulfill the verification purpose or as required by statutory record-keeping laws under the <strong class="text-cream/75">Aadhaar Act, 2016</strong> and the <strong class="text-cream/75">Digital Personal Data Protection Act, 2023</strong>.</p>
+      </div>
+
+      <div>
+        <p class="font-semibold text-cream/80 mb-2">3. Consent &amp; Withdrawal</p>
+        <p>By uploading your document, you provide <strong class="text-cream/75">explicit, voluntary consent</strong> to the Company to process your personal data for verification. You may withdraw this consent at any time by contacting our support team, though this may result in the termination or restriction of services on the platform.</p>
+      </div>
+
+      <div>
+        <p class="font-semibold text-cream/80 mb-2">4. Third-Party Sharing</p>
+        <p>Your identity data will <strong class="text-cream/75">never be shared</strong> with third parties for commercial purposes. It may be disclosed to government or regulatory authorities only when required by law or a valid court order.</p>
+      </div>
+
+      <div>
+        <p class="font-semibold text-cream/80 mb-2">5. Your Rights</p>
+        <ul class="list-disc list-inside space-y-1 text-cream/55">
+          <li>Right to access the personal data we hold about you.</li>
+          <li>Right to correction of inaccurate data.</li>
+          <li>Right to erasure upon account closure (subject to statutory obligations).</li>
+          <li>Right to withdraw consent at any time.</li>
+        </ul>
+      </div>
+
+      <div class="bg-amber/5 border border-amber/20 p-4">
+        <p class="font-semibold text-amber mb-1">Legal Basis</p>
+        <p class="text-cream/60 text-xs leading-relaxed">This data processing is conducted under the authority of the Aadhaar (Targeted Delivery of Financial and Other Subsidies, Benefits and Services) Act, 2016, the Information Technology Act, 2000, and the Digital Personal Data Protection Act, 2023.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" novalidate class="page-enter page-enter-2">
+    {% csrf_token %}
+
+    <!-- Aadhaar section -->
+    <div class="cg-card p-6 mb-4">
+      <h2 class="font-display text-lg font-semibold text-cream mb-4 flex items-center gap-2">
+        <span class="text-amber font-mono text-sm border border-amber/30 px-2 py-0.5">01</span>
+        Aadhaar Card
+        <span class="text-xs text-cream/30 font-mono font-normal ml-1">(optional if PAN provided)</span>
+      </h2>
+      <div class="mb-4">
+        <label class="field-label">Aadhaar Number</label>
+        {{ form.aadhaar_number }}
+        {% if form.aadhaar_number.errors %}<p class="field-error">{{ form.aadhaar_number.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="mb-5">
+        <label class="field-label">Aadhaar Document — PDF or Image (max 5 MB)</label>
+        {{ form.aadhaar_document }}
+        {% if form.aadhaar_document.errors %}<p class="field-error">{{ form.aadhaar_document.errors.0 }}</p>{% endif %}
+      </div>
+
+      <!-- Aadhaar consent checkbox -->
+      <div class="border-t border-slate2-border pt-4">
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" id="id_consent_aadhaar" name="consent_aadhaar" class="cg-checkbox"/>
+          <span class="text-xs text-cream/55 leading-relaxed">
+            <strong class="text-cream/75">Aadhaar Consent:</strong>
+            I voluntarily provide my Aadhaar number and hereby consent to CineGateway using it solely
+            for identity verification under the Aadhaar Act, 2016. I understand my data will be stored
+            encrypted, never shared without my consent, and deleted upon account closure.
+          </span>
+        </label>
+        {% if form.consent_aadhaar.errors %}
+          <p class="field-error mt-2">{{ form.consent_aadhaar.errors.0 }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- PAN section -->
+    <div class="cg-card p-6 mb-4">
+      <h2 class="font-display text-lg font-semibold text-cream mb-4 flex items-center gap-2">
+        <span class="text-amber font-mono text-sm border border-amber/30 px-2 py-0.5">02</span>
+        PAN Card
+        <span class="text-xs text-cream/30 font-mono font-normal ml-1">(optional if Aadhaar provided)</span>
+      </h2>
+      <div class="mb-4">
+        <label class="field-label">PAN Number</label>
+        {{ form.pan_number }}
+        {% if form.pan_number.errors %}<p class="field-error">{{ form.pan_number.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="mb-5">
+        <label class="field-label">PAN Document — PDF or Image (max 5 MB)</label>
+        {{ form.pan_document }}
+        {% if form.pan_document.errors %}<p class="field-error">{{ form.pan_document.errors.0 }}</p>{% endif %}
+      </div>
+
+      <!-- PAN consent checkbox -->
+      <div class="border-t border-slate2-border pt-4">
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input type="checkbox" id="id_consent_pan" name="consent_pan" class="cg-checkbox"/>
+          <span class="text-xs text-cream/55 leading-relaxed">
+            <strong class="text-cream/75">PAN Consent:</strong>
+            I provide my PAN details and consent to their use for identity verification and financial
+            compliance (TDS/GST) as required under the Income Tax Act, 1961. I confirm this PAN
+            belongs to me or my duly authorised entity.
+          </span>
+        </label>
+        {% if form.consent_pan.errors %}
+          <p class="field-error mt-2">{{ form.consent_pan.errors.0 }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- General DPDPA consent — REQUIRED -->
+    <div class="cg-card p-5 mb-6 border-amber/20">
+      <label class="flex items-start gap-3 cursor-pointer">
+        <input type="checkbox" id="id_consent_data_processing" name="consent_data_processing"
+               class="cg-checkbox" required aria-required="true"/>
+        <span class="text-sm text-cream/70 leading-relaxed">
+          <strong class="text-cream/90">Required — Privacy Policy Acceptance:</strong>
+          I have read and accept the CineGateway Privacy Policy above. I consent to the processing
+          of my personal and identity data strictly for the purposes described, in accordance with the
+          <strong class="text-cream/80">Digital Personal Data Protection Act, 2023</strong> (India).
+          I understand I may withdraw this consent at any time.
+        </span>
+      </label>
+      {% if form.consent_data_processing.errors %}
+        <p class="field-error mt-3" role="alert">{{ form.consent_data_processing.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="mb-4 text-sm text-red-400 bg-red-500/10 border border-red-500/20 px-4 py-3" role="alert">
+        {{ form.non_field_errors.0 }}
+      </div>
+    {% endif %}
+
+    <button type="submit" id="verify-submit" disabled
+            class="w-full py-4 bg-amber text-noir text-sm font-semibold hover:bg-amber-light transition-colors">
+      Submit for Verification →
+    </button>
+    <p class="text-[10px] text-cream/20 font-mono text-center mt-3">
+      Review takes 1–2 business days. You can use the platform while pending.
+    </p>
+
+    <div class="text-center mt-5">
+      <a href="{% url 'dashboard' %}" class="text-xs text-cream/25 hover:text-cream/50 transition-colors font-mono">
+        Skip for now — verify later →
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const dpdpa  = document.getElementById('id_consent_data_processing');
+  const submit = document.getElementById('verify-submit');
+
+  // Submit only unlocks when the mandatory DPDPA consent is ticked.
+  // Document-specific consents (Aadhaar/PAN) are validated server-side
+  // only if those fields contain data.
+  function sync() { submit.disabled = !dpdpa.checked; }
+  dpdpa.addEventListener('change', sync);
+  sync();
+
+  submit.closest('form').addEventListener('submit', () => {
+    submit.disabled = true;
+    submit.textContent = 'Submitting documents…';
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "cinegateway/base.html" %}
+{% block title %}Register as Producer{% endblock %}
+
+{% block extra_head %}
+<style>
+  .cg-input  { width:100%; background:#1c1a18; border:1px solid #4a4640; color:#f5f0e8; padding:10px 14px; font-size:14px; font-family:'DM Sans',sans-serif; transition:border-color .2s; }
+  .cg-input:focus  { outline:none; border-color:rgba(201,144,42,.6); }
+  .cg-file  { width:100%; background:#1c1a18; border:1px solid #4a4640; color:#f5f0e8; padding:10px 14px; font-size:14px; }
+  .field-error { color:#f87171; font-size:11px; margin-top:4px; font-family:'DM Mono',monospace; }
+  label.field-label { display:block; font-size:11px; font-family:'DM Mono',monospace; color:rgba(245,240,232,.4); text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+
+  <div class="text-center mb-8 page-enter">
+    <p class="text-xs font-mono text-amber uppercase tracking-widest mb-2">Step 1 of 3 — Producer Profile</p>
+    <h1 class="font-display text-4xl font-semibold text-cream">Create your account</h1>
+    <p class="text-sm text-cream/40 mt-2">Tell us about your production company.</p>
+  </div>
+
+  <div class="gold-divider mb-8 page-enter page-enter-1"></div>
+
+  <form method="post" enctype="multipart/form-data" novalidate class="page-enter page-enter-2">
+    {% csrf_token %}
+
+    <!-- Name row -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="field-label" for="{{ form.first_name.id_for_label }}">First Name</label>
+        {{ form.first_name }}
+        {% if form.first_name.errors %}<p class="field-error">{{ form.first_name.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="field-label" for="{{ form.last_name.id_for_label }}">Last Name</label>
+        {{ form.last_name }}
+        {% if form.last_name.errors %}<p class="field-error">{{ form.last_name.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+
+    <!-- Username + Email -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="field-label" for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {% if form.username.errors %}<p class="field-error">{{ form.username.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="field-label" for="{{ form.email.id_for_label }}">Email</label>
+        {{ form.email }}
+        {% if form.email.errors %}<p class="field-error">{{ form.email.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+
+    <!-- Password -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="field-label" for="{{ form.password1.id_for_label }}">Password</label>
+        {{ form.password1 }}
+        {% if form.password1.errors %}<p class="field-error">{{ form.password1.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="field-label" for="{{ form.password2.id_for_label }}">Confirm Password</label>
+        {{ form.password2 }}
+        {% if form.password2.errors %}<p class="field-error">{{ form.password2.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="gold-divider my-6"></div>
+
+    <!-- Producer-specific fields -->
+    <div class="mb-4">
+      <label class="field-label" for="{{ form.production_company.id_for_label }}">Production Company Name</label>
+      {{ form.production_company }}
+      {% if form.production_company.errors %}<p class="field-error">{{ form.production_company.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="field-label" for="{{ form.year_established.id_for_label }}">Year Established</label>
+        {{ form.year_established }}
+        {% if form.year_established.errors %}<p class="field-error">{{ form.year_established.errors.0 }}</p>{% endif %}
+      </div>
+      <div>
+        <label class="field-label" for="{{ form.company_location.id_for_label }}">Company Location</label>
+        {{ form.company_location }}
+        {% if form.company_location.errors %}<p class="field-error">{{ form.company_location.errors.0 }}</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="mb-6">
+      <label class="field-label" for="{{ form.profile_photo.id_for_label }}">Company Logo / Profile Photo</label>
+      {{ form.profile_photo }}
+      {% if form.profile_photo.errors %}<p class="field-error">{{ form.profile_photo.errors.0 }}</p>{% endif %}
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="mb-4 text-sm text-red-400 bg-red-500/10 border border-red-500/20 px-4 py-3" role="alert">
+        {{ form.non_field_errors.0 }}
+      </div>
+    {% endif %}
+
+    <button type="submit" class="w-full py-4 bg-amber text-noir text-sm font-semibold hover:bg-amber-light transition-colors">
+      Create Producer Account →
+    </button>
+    <p class="text-center text-xs text-cream/30 mt-4">
+      Already have an account? <a href="{% url 'login' %}" class="text-amber hover:underline">Sign in</a>
+    </p>
+  </form>
+</div>
+{% endblock %}

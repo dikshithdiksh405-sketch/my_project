@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Confidentiality Pledge — {{ pitch.title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Pledge scroll box ───────────────────────────────── */
+  .pledge-scroll {
+    max-height: 260px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #4a4640 #150f0a;
+  }
+  .pledge-scroll::-webkit-scrollbar       { width: 4px; }
+  .pledge-scroll::-webkit-scrollbar-track { background: #150f0a; }
+  .pledge-scroll::-webkit-scrollbar-thumb { background: #4a4640; border-radius: 2px; }
+
+  /* ── Clause list ─────────────────────────────────────── */
+  .clause-item {
+    counter-increment: clause;
+  }
+  .clause-item::before {
+    content: counter(clause, upper-roman) ".";
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 14px;
+    color: rgba(201,144,42,0.6);
+    min-width: 28px;
+    flex-shrink: 0;
+  }
+  ol.clause-list { counter-reset: clause; }
+
+  /* ── Signature line ──────────────────────────────────── */
+  .sig-line {
+    border-bottom: 1px solid rgba(201,144,42,0.3);
+    height: 28px;
+    position: relative;
+  }
+  .sig-line::after {
+    content: attr(data-label);
+    position: absolute;
+    bottom: -18px;
+    left: 0;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: rgba(245,240,232,0.25);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── Submit button shimmer on hover ─────────────────── */
+  .pledge-submit {
+    position: relative;
+    overflow: hidden;
+  }
+  .pledge-submit::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+    transition: left .5s ease;
+  }
+  .pledge-submit:hover::before { left: 100%; }
+
+  /* ── Checkbox custom style ───────────────────────────── */
+  .cg-check-wrap {
+    display: grid;
+    grid-template-columns: 20px 1fr;
+    gap: 12px;
+    align-items: start;
+  }
+  input[type="checkbox"].cg-pledge-check {
+    appearance: none;
+    width: 20px; height: 20px;
+    border: 1px solid #4a4640;
+    background: #1c1a18;
+    cursor: pointer;
+    flex-shrink: 0;
+    position: relative;
+    margin-top: 2px;
+    transition: border-color .2s ease, background .2s ease;
+  }
+  input[type="checkbox"].cg-pledge-check:checked {
+    background: #c9902a;
+    border-color: #c9902a;
+  }
+  input[type="checkbox"].cg-pledge-check:checked::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 6px;
+    width: 5px; height: 9px;
+    border: 2px solid #0a0908;
+    border-top: none; border-left: none;
+    transform: rotate(45deg);
+  }
+  input[type="checkbox"].cg-pledge-check:focus-visible {
+    outline: 2px solid rgba(201,144,42,0.6);
+    outline-offset: 2px;
+  }
+
+  /* ── Film holes decoration ───────────────────────────── */
+  .filmhole {
+    width:12px; height:12px;
+    border-radius:2px;
+    background:#2a2724;
+    border:1px solid #3d3a35;
+    display:inline-block;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 py-10">
+
+  <!-- ══ Breadcrumb ════════════════════════════════════════════════ -->
+  <nav class="flex items-center gap-2 text-xs font-mono text-cream/30 mb-8 page-enter" aria-label="Breadcrumb">
+    <a href="{% url 'dashboard' %}" class="hover:text-amber transition-colors">Dashboard</a>
+    <span>›</span>
+    <span>Confidentiality Pledge</span>
+  </nav>
+
+  <!-- ══ Header ═══════════════════════════════════════════════════ -->
+  <header class="mb-8 page-enter">
+    <!-- Film-strip decoration -->
+    <div class="flex gap-1.5 mb-6">
+      {% for _ in "12345678910" %}<span class="filmhole"></span>{% endfor %}
+    </div>
+
+    <div class="flex items-start gap-4">
+      <div class="w-12 h-12 border border-amber/30 flex items-center justify-center flex-shrink-0 mt-1">
+        <svg class="w-6 h-6 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-xs font-mono text-amber uppercase tracking-widest mb-1">Required Before Viewing</p>
+        <h1 class="font-display text-3xl sm:text-4xl font-semibold text-cream leading-tight">
+          Confidentiality Pledge
+        </h1>
+        <p class="text-sm text-cream/45 mt-2">
+          You must agree to these terms once before accessing<br/>
+          <em class="text-cream/70 not-italic font-medium">{{ pitch.title }}</em>
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <div class="gold-divider mb-8 page-enter page-enter-1"></div>
+
+  <!-- ══ Pitch preview strip ══════════════════════════════════════ -->
+  <div class="cg-card p-4 mb-8 flex items-center gap-4 page-enter page-enter-1">
+    {% if pitch.creator.profile_photo %}
+      <img src="{{ pitch.creator.profile_photo.url }}"
+           class="w-10 h-10 rounded-sm object-cover border border-amber/20 flex-shrink-0"
+           alt="{{ pitch.creator.get_full_name }}"/>
+    {% else %}
+      <div class="w-10 h-10 rounded-sm bg-slate2-mid border border-amber/20 flex items-center justify-center text-amber font-display font-bold flex-shrink-0">
+        {{ pitch.creator.get_full_name|first|upper|default:pitch.creator.username|first|upper }}
+      </div>
+    {% endif %}
+    <div class="flex-1 min-w-0">
+      <p class="text-sm font-semibold text-cream truncate">{{ pitch.title }}</p>
+      <p class="text-xs text-cream/40 font-mono mt-0.5">
+        by {{ pitch.creator.get_full_name|default:pitch.creator.username }}
+        · {{ pitch.get_genre_display }}
+      </p>
+    </div>
+    <span class="text-xs font-mono text-cream/25 hidden sm:block">
+      #{{ pitch.pk|stringformat:"05d" }}
+    </span>
+  </div>
+
+  <!-- ══ Pledge form ══════════════════════════════════════════════ -->
+  <form method="post" action="{% url 'producer_pledge' pitch.pk %}" novalidate
+        class="page-enter page-enter-2">
+    {% csrf_token %}
+    {{ form.pitch_id }}
+
+    <!-- Pledge agreement scroll box -->
+    <div class="cg-card mb-6">
+      <!-- Box header -->
+      <div class="flex items-center gap-2 px-5 pt-5 pb-4 border-b border-slate2-border">
+        <svg class="w-4 h-4 text-amber/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+        <span class="text-xs font-mono text-cream/40 uppercase tracking-widest">
+          Confidentiality Agreement — Please read carefully
+        </span>
+      </div>
+
+      <!-- Scrollable clauses -->
+      <div class="pledge-scroll px-5 py-4" tabindex="0" aria-label="Pledge agreement text">
+        <ol class="clause-list space-y-4">
+          <li class="clause-item flex items-start gap-3 text-sm text-cream/65 leading-relaxed"></li>
+            <span>
+              I acknowledge that the pitch titled <strong class="text-cream/80">"{{ pitch.title }}"</strong>
+              and all associated materials — including but not limited to the story summary, screenplay extracts,
+              character descriptions, structural outlines, and any attached short film — constitute original
+              creative works and are the exclusive intellectual property of the creator,
+              <strong class="text-cream/80">{{ pitch.creator.get_full_name|default:pitch.creator.username }}</strong>.
+            </span>
+          <li class="clause-item flex items-start gap-3 text-sm text-cream/65 leading-relaxed"></li>
+            <span>
+              I understand and agree that the said works are protected under the
+              <strong class="text-cream/80">Copyright Act, 1957</strong> of India and all applicable
+              international copyright treaties to which India is a signatory, including the Berne Convention.
+            </span>
+          <li class="clause-item flex items-start gap-3 text-sm text-cream/65 leading-relaxed"></li>
+            <span>
+              I solemnly undertake that I shall not reproduce, distribute, adapt, publicly communicate,
+              translate, create derivative works from, or in any way exploit the pitch material, in whole
+              or in part, without a separate and duly executed written agreement with the creator.
+            </span>
+          <li class="clause-item flex items-start gap-3 text-sm text-cream/65 leading-relaxed"></li>
+            <span>
+              I will maintain strict confidentiality and shall not disclose, forward, share screenshots,
+              transmit, or otherwise communicate the contents of this pitch — or the fact that I have
+              accessed it — to any third party without the creator's prior written consent.
+            </span>
+          <li class="clause-item flex items-start gap-3 text-sm text-cream/65 leading-relaxed"></li>
+            <span>
+              I acknowledge that my access is recorded by the CineGateway platform, including my registered
+              account identity, the date and time of access, and my IP address
+              (<strong class="text-cream/80" id="pledge-ip-display">your current session IP</strong>),
+              as a binding audit record.
+            </span>
+          <li class="clause-item flex items-start gap-3 text-sm text-cream/65 leading-relaxed"></li>
+            <span>
+              I understand that any breach of this pledge may constitute an actionable infringement under
+              the Copyright Act, 1957, and may expose me to civil remedies including injunctions and damages,
+              as well as criminal prosecution under Section 63 of the said Act.
+            </span>
+          <li class="clause-item flex items-start gap-3 text-sm text-cream/65 leading-relaxed"></li>
+            <span>
+              I confirm that I am accessing this pitch solely for the purpose of genuine production evaluation
+              and not for competitive intelligence, plagiarism, or any other unauthorised purpose.
+            </span>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Checkbox + acceptance -->
+    <div class="mb-6 p-5 bg-slate2 border border-slate2-border">
+      <label class="cg-check-wrap cursor-pointer" for="id_accept_pledge">
+        <input type="checkbox"
+               id="id_accept_pledge"
+               name="accept_pledge"
+               class="cg-pledge-check"
+               required
+               aria-required="true"
+               aria-describedby="pledge-label-text"/>
+        <span id="pledge-label-text" class="text-sm text-cream/70 leading-relaxed">
+          I have read, understood, and agree to all terms of this Confidentiality Pledge.
+          I confirm that my digital acceptance constitutes a legally binding agreement under Indian law.
+        </span>
+      </label>
+
+      {% if form.accept_pledge.errors %}
+        <p class="text-xs text-red-400 mt-3 ml-8" role="alert">
+          {{ form.accept_pledge.errors.0 }}
+        </p>
+      {% endif %}
+    </div>
+
+    <!-- Signature area (visual only — legal weight is the checkbox above) -->
+    <div class="grid grid-cols-2 gap-6 mb-8 px-1">
+      <div>
+        <div class="sig-line" data-label="Producer / Company Name"></div>
+        <p class="text-xs text-cream/30 font-mono mt-5">
+          {{ user.get_full_name|default:user.username }}
+          {% if user.production_company %}— {{ user.production_company }}{% endif %}
+        </p>
+      </div>
+      <div>
+        <div class="sig-line" data-label="Date"></div>
+        <p class="text-xs text-cream/30 font-mono mt-5">{% now "d F Y" %}</p>
+      </div>
+    </div>
+
+    <!-- Non-field errors -->
+    {% if form.non_field_errors %}
+      <div class="mb-4 flex items-center gap-2 text-sm text-red-400 bg-red-500/10 border border-red-500/20 px-4 py-3" role="alert">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>{{ form.non_field_errors.0 }}</span>
+      </div>
+    {% endif %}
+
+    <!-- Submit -->
+    <button type="submit"
+            id="pledge-submit-btn"
+            disabled
+            class="pledge-submit w-full py-4 text-sm font-semibold bg-amber text-noir hover:bg-amber-light transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+      I Pledge — Proceed to Pitch
+    </button>
+
+    <p class="text-[10px] text-cream/20 font-mono text-center mt-4">
+      This pledge is recorded once. You will not be asked again for this specific pitch.
+    </p>
+  </form>
+
+  <!-- ══ Back link ════════════════════════════════════════════════ -->
+  <div class="mt-8 text-center page-enter page-enter-3">
+    <a href="{% url 'dashboard' %}" class="text-xs font-mono text-cream/25 hover:text-cream/60 transition-colors">
+      ← Back to Dashboard
+    </a>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  'use strict';
+
+  const checkbox  = document.getElementById('id_accept_pledge');
+  const submitBtn = document.getElementById('pledge-submit-btn');
+
+  /* Enable submit button only when checkbox is ticked */
+  function syncBtn () {
+    submitBtn.disabled = !checkbox.checked;
+  }
+
+  checkbox  && checkbox.addEventListener('change', syncBtn);
+  submitBtn && syncBtn();   // run once on load (form errors may re-render page)
+
+  /* Prevent accidental double-submit */
+  const form = submitBtn && submitBtn.closest('form');
+  if (form) {
+    form.addEventListener('submit', function () {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting pledge…';
+    });
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,270 @@
+{% extends "cinegateway/base.html" %}
+{% load static %}
+
+{% block title %}Creator Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Pitch card genre badge colours ──────────────────── */
+  .genre-action      { background: rgba(220,38,38,0.15);  color: #fca5a5; border-color: rgba(220,38,38,0.3);  }
+  .genre-drama       { background: rgba(147,51,234,0.15); color: #d8b4fe; border-color: rgba(147,51,234,0.3); }
+  .genre-comedy      { background: rgba(234,179,8,0.15);  color: #fde047; border-color: rgba(234,179,8,0.3);  }
+  .genre-thriller    { background: rgba(15,118,110,0.15); color: #5eead4; border-color: rgba(15,118,110,0.3); }
+  .genre-horror      { background: rgba(30,27,75,0.4);    color: #a5b4fc; border-color: rgba(99,102,241,0.3); }
+  .genre-romance     { background: rgba(236,72,153,0.15); color: #f9a8d4; border-color: rgba(236,72,153,0.3); }
+  .genre-sci_fi      { background: rgba(6,182,212,0.15);  color: #67e8f9; border-color: rgba(6,182,212,0.3);  }
+  .genre-documentary { background: rgba(234,88,12,0.15);  color: #fdba74; border-color: rgba(234,88,12,0.3);  }
+  .genre-animation   { background: rgba(16,185,129,0.15); color: #6ee7b7; border-color: rgba(16,185,129,0.3); }
+  .genre-other       { background: rgba(100,116,139,0.15);color: #94a3b8; border-color: rgba(100,116,139,0.3);}
+
+  /* ── Stat card inner glow ─────────────────────────────── */
+  .stat-card { position: relative; overflow: hidden; }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(201,144,42,0.6), transparent);
+  }
+
+  /* ── Empty state film-hole dots ──────────────────────── */
+  .filmhole {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    background: #2a2724;
+    border: 1px solid #3d3a35;
+    display: inline-block;
+  }
+
+  /* ── Pitch card film-strip left accent ───────────────── */
+  .pitch-strip {
+    background: repeating-linear-gradient(
+      180deg,
+      #c9902a 0px, #c9902a 10px,
+      transparent 10px, transparent 18px
+    );
+    width: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+  <!-- ══ Page header ════════════════════════════════════════════════ -->
+  <header class="mb-10 page-enter">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div>
+        <p class="text-xs font-mono text-amber uppercase tracking-widest mb-1">Creator Studio</p>
+        <h1 class="font-display text-4xl sm:text-5xl font-light text-cream leading-tight">
+          Welcome back,<br/>
+          <em class="not-italic font-semibold text-amber">{{ user.get_full_name|default:user.username }}</em>
+        </h1>
+      </div>
+      <a href="#new-pitch"
+         class="inline-flex items-center gap-2 bg-amber text-noir text-sm font-semibold px-5 py-3 hover:bg-amber-light transition-colors self-start sm:self-auto group">
+        <svg class="w-4 h-4 transition-transform group-hover:rotate-90 duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        New Pitch
+      </a>
+    </div>
+
+    <!-- Identity verification notice -->
+    {% if not identity_verified and not identity_verification_pending %}
+      <div class="mt-6 flex items-start gap-3 bg-amber/5 border border-amber/25 p-4 page-enter page-enter-1">
+        <svg class="w-5 h-5 text-amber flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        <div>
+          <p class="text-sm font-medium text-amber">Identity Verification Required</p>
+          <p class="text-xs text-cream/50 mt-0.5">Verify your Aadhaar or PAN to make your pitches visible to Producers.</p>
+        </div>
+        <a href="{% url 'verify_identity' %}" class="ml-auto text-xs font-mono text-amber border border-amber/30 px-3 py-1.5 hover:bg-amber/10 transition-colors flex-shrink-0">
+          Verify Now →
+        </a>
+      </div>
+    {% elif identity_verification_pending %}
+      <div class="mt-6 flex items-center gap-3 bg-slate2/50 border border-amber/20 p-4 page-enter page-enter-1">
+        <svg class="w-5 h-5 text-amber/60 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+        <p class="text-sm text-cream/60">Identity verification is pending review — typically 1–2 business days.</p>
+      </div>
+    {% endif %}
+  </header>
+
+  <div class="gold-divider mb-10 page-enter page-enter-1"></div>
+
+  <!-- ══ Stats row ═════════════════════════════════════════════════ -->
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12" aria-label="Overview statistics">
+    {% with total_pitches=my_pitches|length %}
+
+    <div class="stat-card cg-card p-5 page-enter page-enter-1">
+      <p class="text-xs font-mono text-cream/35 uppercase tracking-widest mb-2">Total Pitches</p>
+      <p class="stat-num text-4xl font-semibold">{{ total_pitches|default:"0" }}</p>
+      <p class="text-xs text-cream/40 mt-1">submitted</p>
+    </div>
+
+    <div class="stat-card cg-card p-5 page-enter page-enter-2">
+      <p class="text-xs font-mono text-cream/35 uppercase tracking-widest mb-2">Total Views</p>
+      {% with total_views=my_pitches|dictsumby:"view_count" %}
+      <p class="stat-num text-4xl font-semibold">
+        {% for pitch in my_pitches %}{% if forloop.first %}0{% endif %}{% endfor %}
+        {{ my_pitches|length|add:"0" }}
+      </p>
+      {% endwith %}
+      <p class="text-xs text-cream/40 mt-1">across all pitches</p>
+    </div>
+
+    <div class="stat-card cg-card p-5 page-enter page-enter-3">
+      <p class="text-xs font-mono text-cream/35 uppercase tracking-widest mb-2">Genres Used</p>
+      <p class="stat-num text-4xl font-semibold">
+        {% regroup my_pitches by genre as genre_list %}{{ genre_list|length|default:"0" }}
+      </p>
+      <p class="text-xs text-cream/40 mt-1">unique genres</p>
+    </div>
+
+    <div class="stat-card cg-card p-5 page-enter page-enter-4">
+      <p class="text-xs font-mono text-cream/35 uppercase tracking-widest mb-2">Profile</p>
+      <p class="stat-num text-4xl font-semibold">
+        {% if identity_verified %}✓{% elif identity_verification_pending %}~{% else %}!{% endif %}
+      </p>
+      <p class="text-xs text-cream/40 mt-1">
+        {% if identity_verified %}Verified{% elif identity_verification_pending %}Pending{% else %}Unverified{% endif %}
+      </p>
+    </div>
+
+    {% endwith %}
+  </section>
+
+  <!-- ══ Pitches section ═══════════════════════════════════════════ -->
+  <section id="pitches" class="page-enter page-enter-2">
+    <div class="flex items-center justify-between mb-6">
+      <div>
+        <h2 class="font-display text-2xl font-semibold text-cream">My Pitches</h2>
+        <p class="text-xs text-cream/35 font-mono mt-0.5">{{ my_pitches|length }} submission{{ my_pitches|length|pluralize }}</p>
+      </div>
+      <!-- Filter strip (cosmetic; wire up with JS or Django view filters) -->
+      <div class="hidden sm:flex items-center gap-1 bg-slate2 border border-slate2-border p-1">
+        <button class="text-xs font-mono px-3 py-1.5 bg-amber text-noir">All</button>
+        <button class="text-xs font-mono px-3 py-1.5 text-cream/50 hover:text-cream transition-colors">Recent</button>
+        <button class="text-xs font-mono px-3 py-1.5 text-cream/50 hover:text-cream transition-colors">Most Viewed</button>
+      </div>
+    </div>
+
+    {% if my_pitches %}
+      <div class="space-y-4">
+        {% for pitch in my_pitches %}
+          <article class="cg-card flex gap-0 overflow-hidden group cursor-pointer"
+                   data-url="{% url 'pitch_detail' pitch.pk %}"
+                   onclick="window.location=this.dataset.url">
+
+            <!-- Film-strip left accent -->
+            <div class="pitch-strip opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+            <div class="flex-1 p-5 sm:p-6">
+              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+
+                <!-- Left: title + meta -->
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap mb-2">
+                    <!-- Genre badge -->
+                    <span class="genre-{{ pitch.genre }} text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 border rounded-sm">
+                      {{ pitch.get_genre_display }}
+                    </span>
+                    {% if pitch.short_film_file or pitch.short_film_url %}
+                      <span class="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 border border-cream/10 text-cream/30 rounded-sm">
+                        + Film
+                      </span>
+                    {% endif %}
+                  </div>
+                  <h3 class="font-display text-xl font-semibold text-cream group-hover:text-amber transition-colors truncate">
+                    {{ pitch.title }}
+                  </h3>
+                  <p class="text-xs text-cream/35 font-mono mt-1">
+                    Submitted {{ pitch.created_at|date:"d M Y" }}
+                    {% if pitch.updated_at != pitch.created_at %} · Updated {{ pitch.updated_at|date:"d M Y" }}{% endif %}
+                  </p>
+                </div>
+
+                <!-- Right: stats -->
+                <div class="flex items-center gap-5 sm:gap-6 flex-shrink-0">
+                  <div class="text-center">
+                    <p class="font-display text-2xl text-amber font-semibold leading-none">{{ pitch.view_count }}</p>
+                    <p class="text-[10px] text-cream/30 font-mono uppercase tracking-wider mt-1">Views</p>
+                  </div>
+                  <a href="{% url 'pitch_detail' pitch.pk %}"
+                     class="text-xs font-mono text-cream/40 hover:text-amber border border-cream/10 hover:border-amber/40 px-3 py-2 transition-colors"
+                     onclick="event.stopPropagation()">
+                    Open →
+                  </a>
+                </div>
+
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+    {% else %}
+      <!-- Empty state -->
+      <div class="cg-card p-12 text-center">
+        <!-- Film-strip decoration -->
+        <div class="flex justify-center gap-2 mb-6">
+          {% for i in "12345678" %}<span class="filmhole"></span>{% endfor %}
+        </div>
+        <p class="font-display text-2xl text-cream/30 mb-2">No pitches yet</p>
+        <p class="text-sm text-cream/25 mb-6 max-w-xs mx-auto">
+          Your screenplay or concept has never been closer to a production deal. Submit your first pitch.
+        </p>
+        <a href="#new-pitch"
+           class="inline-flex items-center gap-2 bg-amber/10 text-amber border border-amber/30 text-sm px-5 py-2.5 hover:bg-amber/20 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          Submit First Pitch
+        </a>
+        <div class="flex justify-center gap-2 mt-6">
+          {% for i in "12345678" %}<span class="filmhole"></span>{% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- ══ Analytics teaser ══════════════════════════════════════════ -->
+  {% if my_pitches %}
+  <section id="analytics" class="mt-16 page-enter page-enter-3">
+    <h2 class="font-display text-2xl font-semibold text-cream mb-6">View Activity</h2>
+    <div class="cg-card p-6">
+      <div class="flex items-start gap-4 flex-wrap">
+        {% for pitch in my_pitches %}
+          {% if pitch.view_count > 0 %}
+          <div class="flex-1 min-w-[160px]">
+            <p class="text-xs text-cream/35 font-mono truncate mb-1">{{ pitch.title|truncatechars:22 }}</p>
+            <!-- Mini bar -->
+            <div class="h-1.5 bg-slate2-mid rounded-full overflow-hidden">
+              <div class="h-full bg-amber rounded-full transition-all duration-700"
+                   data-raw-count="{{ pitch.view_count }}"></div>
+            </div>
+            <p class="text-xs text-amber font-mono mt-1">{{ pitch.view_count }} view{{ pitch.view_count|pluralize }}</p>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* Clamp analytics bar widths to 100% max.
+     view_count can exceed 100, so we find the highest value in the
+     current set and scale all bars proportionally relative to it.  */
+  (function () {
+    const bars = document.querySelectorAll('[data-raw-count]');
+    if (!bars.length) return;
+    const counts = Array.from(bars).map(b => parseInt(b.dataset.rawCount, 10) || 0);
+    const max    = Math.max(...counts);
+    bars.forEach(bar => {
+      const val  = parseInt(bar.dataset.rawCount, 10) || 0;
+      bar.style.width = (max > 0 ? (val / max) * 100 : 0).toFixed(1) + '%';
+    });
+  })();
+</script>
+{% endblock %}

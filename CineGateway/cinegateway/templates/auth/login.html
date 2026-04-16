@@ -1,0 +1,56 @@
+{% extends "cinegateway/base.html" %}
+{% block title %}Sign In{% endblock %}
+
+{% block extra_head %}
+<style>
+  .cg-input { width:100%; background:#1c1a18; border:1px solid #4a4640; color:#f5f0e8; padding:10px 14px; font-size:14px; font-family:'DM Sans',sans-serif; transition:border-color .2s; }
+  .cg-input:focus { outline:none; border-color:rgba(201,144,42,.6); }
+  label.field-label { display:block; font-size:11px; font-family:'DM Mono',monospace; color:rgba(245,240,232,.4); text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center px-4 py-16">
+  <div class="w-full max-w-md">
+
+    <div class="text-center mb-8 page-enter">
+      <p class="text-xs font-mono text-amber uppercase tracking-widest mb-2">Welcome Back</p>
+      <h1 class="font-display text-4xl font-semibold text-cream">Sign in</h1>
+      <p class="text-sm text-cream/40 mt-2">Enter your credentials to continue.</p>
+    </div>
+
+    <div class="gold-divider mb-8 page-enter page-enter-1"></div>
+
+    <form method="post" action="{% url 'login' %}" novalidate class="cg-card p-8 page-enter page-enter-2">
+      {% csrf_token %}
+
+      <div class="mb-4">
+        <label class="field-label" for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+      </div>
+
+      <div class="mb-6">
+        <label class="field-label" for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+      </div>
+
+      {% if form.non_field_errors %}
+        <div class="mb-4 flex items-center gap-2 text-sm text-red-400 bg-red-500/10 border border-red-500/20 px-4 py-3" role="alert">
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          {{ form.non_field_errors.0 }}
+        </div>
+      {% endif %}
+
+      <button type="submit" class="w-full py-4 bg-amber text-noir text-sm font-semibold hover:bg-amber-light transition-colors">
+        Sign In →
+      </button>
+
+      <p class="text-center text-xs text-cream/30 mt-5">
+        Don't have an account?
+        <a href="{% url 'register' %}" class="text-amber hover:underline">Join CineGateway</a>
+      </p>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

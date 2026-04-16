@@ -1,0 +1,691 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ pitch.title }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Genre badge colours ─────────────────────────────── */
+  .genre-action      { background:rgba(220,38,38,.12);  color:#fca5a5; border-color:rgba(220,38,38,.3);  }
+  .genre-drama       { background:rgba(147,51,234,.12); color:#d8b4fe; border-color:rgba(147,51,234,.3); }
+  .genre-comedy      { background:rgba(234,179,8,.12);  color:#fde047; border-color:rgba(234,179,8,.3);  }
+  .genre-thriller    { background:rgba(15,118,110,.12); color:#5eead4; border-color:rgba(15,118,110,.3); }
+  .genre-horror      { background:rgba(99,102,241,.12); color:#a5b4fc; border-color:rgba(99,102,241,.3); }
+  .genre-romance     { background:rgba(236,72,153,.12); color:#f9a8d4; border-color:rgba(236,72,153,.3); }
+  .genre-sci_fi      { background:rgba(6,182,212,.12);  color:#67e8f9; border-color:rgba(6,182,212,.3);  }
+  .genre-documentary { background:rgba(234,88,12,.12);  color:#fdba74; border-color:rgba(234,88,12,.3);  }
+  .genre-animation   { background:rgba(16,185,129,.12); color:#6ee7b7; border-color:rgba(16,185,129,.3); }
+  .genre-other       { background:rgba(100,116,139,.12);color:#94a3b8; border-color:rgba(100,116,139,.3);}
+
+  /* ── PDF locked / unlocked link states ───────────────── */
+  .pdf-link-locked {
+    cursor: pointer;
+    opacity: 1;
+    transition: all .25s ease;
+  }
+  .pdf-link-locked:hover { border-color: rgba(201,144,42,.6); }
+
+  .pdf-link-unlocked {
+    background: #c9902a !important;
+    color: #0a0908 !important;
+    border-color: #c9902a !important;
+  }
+
+  /* ── Modal backdrop ──────────────────────────────────── */
+  #pdf-modal {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: opacity .25s ease;
+  }
+  #pdf-modal.hidden { pointer-events: none; }
+
+  /* ── Modal panel slide-up ─────────────────────────────── */
+  #modal-panel {
+    transition: transform .35s cubic-bezier(.16,1,.3,1), opacity .25s ease;
+  }
+  #pdf-modal.hidden #modal-panel {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  #pdf-modal:not(.hidden) #modal-panel {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  /* ── Agree button states ─────────────────────────────── */
+  #modal-agree-btn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+  }
+  #modal-agree-btn.loading {
+    position: relative;
+    color: transparent !important;
+  }
+  #modal-agree-btn.loading::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 18px; height: 18px;
+    border: 2px solid #0a0908;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Scroll lock body when modal open ───────────────── */
+  body.modal-open { overflow: hidden; }
+
+  /* ── Tooltip on locked PDF icon ─────────────────────── */
+  .lock-tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    background: #1c1a18;
+    border: 1px solid #4a4640;
+    color: #f5f0e8;
+    font-size: 11px;
+    padding: 4px 10px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .2s ease;
+    z-index: 10;
+  }
+  .lock-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%; left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #4a4640;
+  }
+  .pdf-link-locked:hover .lock-tooltip { opacity: 1; }
+
+  /* ── Success flash on PDF row ─────────────────────────── */
+  @keyframes successFlash {
+    0%   { box-shadow: 0 0 0 0 rgba(201,144,42,.5); }
+    70%  { box-shadow: 0 0 0 14px rgba(201,144,42,0); }
+    100% { box-shadow: 0 0 0 0 rgba(201,144,42,0); }
+  }
+  .pdf-success-flash { animation: successFlash .8s ease forwards; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+  <!-- ══ Breadcrumb ════════════════════════════════════════════════ -->
+  <nav class="flex items-center gap-2 text-xs font-mono text-cream/30 mb-8 page-enter" aria-label="Breadcrumb">
+    <a href="{% url 'dashboard' %}" class="hover:text-amber transition-colors">Dashboard</a>
+    <span>›</span>
+    <span class="text-cream/50">{{ pitch.title|truncatechars:40 }}</span>
+  </nav>
+
+  <!-- ══ Title block ═══════════════════════════════════════════════ -->
+  <header class="mb-8 page-enter">
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+      <span class="genre-{{ pitch.genre }} text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 border rounded-sm">
+        {{ pitch.get_genre_display }}
+      </span>
+      {% if pitch.short_film_url or pitch.short_film_file %}
+        <span class="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 border border-cream/10 text-cream/30 rounded-sm">
+          ▶ Short Film Included
+        </span>
+      {% endif %}
+      {% if has_pledged %}
+        <span class="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 bg-amber/10 border border-amber/30 text-amber rounded-sm flex items-center gap-1.5">
+          <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          Pledged
+        </span>
+      {% endif %}
+    </div>
+
+    <h1 class="font-display text-4xl sm:text-5xl font-semibold text-cream leading-tight mb-4">
+      {{ pitch.title }}
+    </h1>
+
+    <!-- Creator info row -->
+    <div class="flex items-center gap-3">
+      {% if pitch.creator.profile_photo %}
+        <img src="{{ pitch.creator.profile_photo.url }}"
+             class="w-9 h-9 rounded-sm object-cover border border-amber/25"
+             alt="{{ pitch.creator.get_full_name }}" />
+      {% else %}
+        <div class="w-9 h-9 rounded-sm bg-slate2-mid border border-amber/25 flex items-center justify-center text-amber font-display font-bold">
+          {{ pitch.creator.get_full_name|first|upper|default:pitch.creator.username|first|upper }}
+        </div>
+      {% endif %}
+      <div>
+        <p class="text-sm font-medium text-cream">
+          {{ pitch.creator.get_full_name|default:pitch.creator.username }}
+        </p>
+        <p class="text-xs text-cream/35 font-mono">
+          Submitted {{ pitch.created_at|date:"d F Y" }}
+          {% if pitch.creator.nationality %} · {{ pitch.creator.nationality }}{% endif %}
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <div class="gold-divider mb-8 page-enter page-enter-1"></div>
+
+  <!-- ══ Main grid ════════════════════════════════════════════════ -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <!-- Left: content (2/3) -->
+    <div class="lg:col-span-2 space-y-8">
+
+      <!-- Creator bio / experience (if creator is viewing) -->
+      {% if is_creator_owner %}
+        <section class="cg-card p-6 page-enter page-enter-1 border-amber/20">
+          <p class="text-xs font-mono text-amber uppercase tracking-widest mb-3">Your Pitch</p>
+          <p class="text-sm text-cream/60">
+            You submitted this pitch on {{ pitch.created_at|date:"d F Y" }}.
+            It has been viewed <strong class="text-amber">{{ pitch.view_count }}</strong>
+            time{{ pitch.view_count|pluralize }} by Producers.
+          </p>
+        </section>
+      {% endif %}
+
+      <!-- ── Story Summary PDF ─────────────────────────────────────── -->
+      <section class="page-enter page-enter-2" aria-labelledby="pdf-section-heading">
+        <h2 id="pdf-section-heading" class="font-display text-xl font-semibold text-cream mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-amber flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          Story Summary
+        </h2>
+
+        <div id="pdf-row" class="cg-card p-5 flex items-center gap-4">
+          <!-- PDF file icon -->
+          <div class="flex-shrink-0 w-12 h-14 bg-slate2-mid border border-slate2-border flex flex-col items-center justify-center gap-0.5">
+            <svg class="w-6 h-6 text-amber/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <span class="text-[8px] font-mono text-amber/50 uppercase tracking-widest">PDF</span>
+          </div>
+
+          <!-- File info -->
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-cream truncate" id="pdf-filename">Story Summary</p>
+            <p class="text-xs text-cream/35 font-mono mt-0.5" id="pdf-status-text">
+              {% if is_creator_owner %}
+                Your uploaded script
+              {% elif has_pledged %}
+                Click to read — you'll confirm your pledge in a modal
+              {% else %}
+                Pledge required to access this document
+              {% endif %}
+            </p>
+          </div>
+
+          <!-- Action button -->
+          {% if is_creator_owner %}
+            {# Creator: direct link, no modal #}
+            <a href="{{ pitch.story_summary.url }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="flex-shrink-0 flex items-center gap-2 text-xs font-mono bg-amber/10 text-amber border border-amber/30 px-4 py-2.5 hover:bg-amber hover:text-noir transition-all duration-200">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Open PDF
+            </a>
+
+          {% elif has_pledged %}
+            {#
+              Producer with pledge: PDF link is locked until modal confirmation.
+              href="#" is intentional — JS replaces it with the signed URL.
+              data-pitch-id and data-access-url drive the modal.
+            #}
+            <a id="pdf-download-link"
+               href="#"
+               target="_blank"
+               rel="noopener noreferrer"
+               data-pitch-id="{{ pitch.pk }}"
+               data-access-url="{{ pdf_access_url }}"
+               class="pdf-link-locked flex-shrink-0 relative flex items-center gap-2 text-xs font-mono bg-slate2 text-cream/70 border border-slate2-border px-4 py-2.5 hover:text-cream transition-all duration-200"
+               aria-label="Open story summary PDF — requires confirmation"
+               role="button">
+              <!-- Lock icon (shown while locked) -->
+              <span id="pdf-lock-icon">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+              </span>
+              <span id="pdf-btn-text">Read PDF</span>
+              <!-- Tooltip -->
+              <span class="lock-tooltip" aria-hidden="true">Click to confirm &amp; unlock</span>
+            </a>
+
+          {% else %}
+            {# No pledge — redirect button #}
+            <a href="{% url 'producer_pledge' pitch.pk %}"
+               class="flex-shrink-0 flex items-center gap-2 text-xs font-mono bg-amber/10 text-amber border border-amber/30 px-4 py-2.5 hover:bg-amber/20 transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              Pledge First
+            </a>
+          {% endif %}
+        </div>
+
+        <!-- View count note (producers only) -->
+        {% if producer_view_count is not None %}
+          <p class="text-xs text-cream/25 font-mono mt-2 text-right">
+            You have opened this pitch document
+            <strong class="text-cream/40">{{ producer_view_count }}</strong>
+            time{{ producer_view_count|pluralize }} previously.
+          </p>
+        {% endif %}
+      </section>
+
+      <!-- ── Short Film ────────────────────────────────────────────── -->
+      {% if pitch.short_film_url or pitch.short_film_file %}
+        <section class="page-enter page-enter-3" aria-labelledby="film-section-heading">
+          <h2 id="film-section-heading" class="font-display text-xl font-semibold text-cream mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-amber flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>
+            Short Film
+          </h2>
+          <div class="cg-card p-5 flex items-center gap-4">
+            <div class="flex-shrink-0 w-12 h-14 bg-slate2-mid border border-slate2-border flex items-center justify-center">
+              <svg class="w-6 h-6 text-amber/70" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-cream">Short Film Preview</p>
+              <p class="text-xs text-cream/35 font-mono mt-0.5">
+                {% if pitch.short_film_url %}External link{% else %}Uploaded file{% endif %}
+              </p>
+            </div>
+            {% if pitch.short_film_url %}
+              <a href="{{ pitch.short_film_url }}"
+                 target="_blank" rel="noopener noreferrer"
+                 class="flex-shrink-0 flex items-center gap-2 text-xs font-mono bg-amber/10 text-amber border border-amber/30 px-4 py-2.5 hover:bg-amber hover:text-noir transition-all duration-200">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                Watch
+              </a>
+            {% elif pitch.short_film_file %}
+              <a href="{{ pitch.short_film_file.url }}"
+                 target="_blank" rel="noopener noreferrer"
+                 class="flex-shrink-0 flex items-center gap-2 text-xs font-mono bg-amber/10 text-amber border border-amber/30 px-4 py-2.5 hover:bg-amber hover:text-noir transition-all duration-200">
+                Watch
+              </a>
+            {% endif %}
+          </div>
+        </section>
+      {% endif %}
+
+    </div><!-- /left col -->
+
+    <!-- Right: sidebar meta -->
+    <aside class="space-y-5 page-enter page-enter-3" aria-label="Pitch metadata">
+
+      <!-- Stats -->
+      <div class="cg-card p-5">
+        <h3 class="text-xs font-mono text-cream/35 uppercase tracking-widest mb-4">Pitch Stats</h3>
+        <dl class="space-y-3">
+          <div class="flex justify-between items-center">
+            <dt class="text-xs text-cream/40 flex items-center gap-2">
+              <svg class="w-3.5 h-3.5 text-amber/50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              Total views
+            </dt>
+            <dd id="live-view-count" class="font-display text-xl text-amber font-semibold">{{ pitch.view_count }}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-xs text-cream/40">Genre</dt>
+            <dd class="text-xs text-cream/70 font-mono">{{ pitch.get_genre_display }}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-xs text-cream/40">Submitted</dt>
+            <dd class="text-xs text-cream/70 font-mono">{{ pitch.created_at|date:"d M Y" }}</dd>
+          </div>
+          {% if pitch.updated_at != pitch.created_at %}
+          <div class="flex justify-between">
+            <dt class="text-xs text-cream/40">Updated</dt>
+            <dd class="text-xs text-cream/70 font-mono">{{ pitch.updated_at|date:"d M Y" }}</dd>
+          </div>
+          {% endif %}
+        </dl>
+      </div>
+
+      <!-- Creator card -->
+      <div class="cg-card p-5">
+        <h3 class="text-xs font-mono text-cream/35 uppercase tracking-widest mb-4">Creator</h3>
+        <div class="flex items-center gap-3 mb-4">
+          {% if pitch.creator.profile_photo %}
+            <img src="{{ pitch.creator.profile_photo.url }}"
+                 class="w-10 h-10 rounded-sm object-cover border border-amber/25"
+                 alt="{{ pitch.creator.get_full_name }}" />
+          {% else %}
+            <div class="w-10 h-10 rounded-sm bg-slate2-mid border border-amber/25 flex items-center justify-center text-amber font-display font-bold text-base">
+              {{ pitch.creator.get_full_name|first|upper|default:pitch.creator.username|first|upper }}
+            </div>
+          {% endif %}
+          <div>
+            <p class="text-sm font-medium text-cream">{{ pitch.creator.get_full_name|default:pitch.creator.username }}</p>
+            {% if pitch.creator.nationality %}
+              <p class="text-xs text-cream/35 font-mono">{{ pitch.creator.nationality }}</p>
+            {% endif %}
+          </div>
+        </div>
+        {% if pitch.creator.bio %}
+          <p class="text-xs text-cream/50 leading-relaxed">{{ pitch.creator.bio|truncatechars:150 }}</p>
+        {% endif %}
+        {% if pitch.creator.experience_years %}
+          <p class="text-xs text-cream/35 font-mono mt-3">
+            {{ pitch.creator.experience_years }} yr{{ pitch.creator.experience_years|pluralize }} experience
+          </p>
+        {% endif %}
+        {% if pitch.creator.qualification %}
+          <p class="text-xs text-cream/35 font-mono mt-1">{{ pitch.creator.qualification }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Legal notice -->
+      {% if has_pledged %}
+        <div class="bg-amber/5 border border-amber/15 p-4">
+          <p class="text-[10px] font-mono text-amber/50 uppercase tracking-widest mb-1.5">Confidentiality Active</p>
+          <p class="text-xs text-cream/35 leading-relaxed">
+            Your pledge is legally binding under the Copyright Act, 1957.
+            Each document access is logged with your IP address and timestamp.
+          </p>
+        </div>
+      {% endif %}
+
+    </aside>
+  </div><!-- /grid -->
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════
+     PDF CONFIRMATION MODAL
+     ══════════════════════
+     Shown when a Producer clicks the locked PDF link.
+     "I Agree" → AJAX POST → PdfAccessView → PitchView created.
+  ════════════════════════════════════════════════════════════════ -->
+{% if has_pledged %}
+<div id="pdf-modal"
+     class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-noir/80"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="modal-title"
+     aria-describedby="modal-desc">
+
+  <div id="modal-panel"
+       class="w-full max-w-lg bg-slate2 border border-slate2-border shadow-card">
+
+    <!-- Modal header -->
+    <div class="flex items-start justify-between p-6 border-b border-slate2-border">
+      <div>
+        <!-- Film reel decorative icon -->
+        <div class="w-10 h-10 border border-amber/30 flex items-center justify-center mb-3">
+          <svg class="w-5 h-5 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <h2 id="modal-title" class="font-display text-2xl font-semibold text-cream">
+          Confirm Document Access
+        </h2>
+        <p class="text-xs text-amber font-mono mt-1">{{ pitch.title|truncatechars:50 }}</p>
+      </div>
+      <button id="modal-close-btn"
+              aria-label="Close modal"
+              class="text-cream/30 hover:text-cream transition-colors mt-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Modal body: pledge text -->
+    <div class="p-6" id="modal-desc">
+      <div class="gold-divider mb-5"></div>
+
+      <p class="text-sm text-cream/80 leading-relaxed mb-4">
+        By clicking <strong class="text-cream">I Agree</strong>, you confirm that:
+      </p>
+
+      <ul class="space-y-3 mb-6" role="list">
+        {% for clause in modal_clauses %}
+          <li class="flex items-start gap-3 text-sm text-cream/65 leading-relaxed">
+            <svg class="w-4 h-4 text-amber/60 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4"/></svg>
+            {{ clause }}
+          </li>
+        {% empty %}
+          <li class="flex items-start gap-3 text-sm text-cream/65 leading-relaxed">
+            <svg class="w-4 h-4 text-amber/60 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4"/></svg>
+            This story summary is the sole intellectual property of its creator and is protected under the Indian Copyright Act, 1957.
+          </li>
+          <li class="flex items-start gap-3 text-sm text-cream/65 leading-relaxed">
+            <svg class="w-4 h-4 text-amber/60 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4"/></svg>
+            You will not reproduce, forward, or exploit any part of this document without a signed written agreement with the creator.
+          </li>
+          <li class="flex items-start gap-3 text-sm text-cream/65 leading-relaxed">
+            <svg class="w-4 h-4 text-amber/60 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4"/></svg>
+            Your access is being logged with your IP address, timestamp, and account identity as an audit record.
+          </li>
+          <li class="flex items-start gap-3 text-sm text-cream/65 leading-relaxed">
+            <svg class="w-4 h-4 text-amber/60 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4"/></svg>
+            Unauthorised use may expose you to civil and criminal liability under Indian law.
+          </li>
+        {% endfor %}
+      </ul>
+
+      <div class="gold-divider mb-5"></div>
+
+      <!-- Error message slot (shown on AJAX failure) -->
+      <div id="modal-error"
+           class="hidden mb-4 flex items-center gap-2 text-sm text-red-400 bg-red-500/10 border border-red-500/20 px-4 py-3"
+           role="alert">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span id="modal-error-text"></span>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="flex gap-3">
+        <button id="modal-cancel-btn"
+                type="button"
+                class="flex-1 text-sm font-mono text-cream/50 border border-slate2-border py-3 hover:text-cream hover:border-cream/30 transition-colors">
+          Cancel
+        </button>
+        <button id="modal-agree-btn"
+                type="button"
+                data-pitch-id="{{ pitch.pk }}"
+                data-access-url="{{ pdf_access_url }}"
+                class="flex-1 text-sm font-semibold bg-amber text-noir py-3 hover:bg-amber-light transition-colors">
+          I Agree — Open PDF
+        </button>
+      </div>
+
+      <p class="text-[10px] text-cream/20 font-mono text-center mt-4">
+        This confirmation is logged. Your generated access link expires in 2 minutes.
+      </p>
+    </div>
+
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+
+{% block extra_js %}
+{% if has_pledged %}
+<script>
+(function () {
+  'use strict';
+
+  /* ── Element refs ────────────────────────────────────────────── */
+  const modal       = document.getElementById('pdf-modal');
+  const panel       = document.getElementById('modal-panel');
+  const pdfLink     = document.getElementById('pdf-download-link');
+  const agreeBtn    = document.getElementById('modal-agree-btn');
+  const cancelBtn   = document.getElementById('modal-cancel-btn');
+  const closeBtn    = document.getElementById('modal-close-btn');
+  const errorBox    = document.getElementById('modal-error');
+  const errorText   = document.getElementById('modal-error-text');
+  const statusText  = document.getElementById('pdf-status-text');
+  const lockIcon    = document.getElementById('pdf-lock-icon');
+  const btnText     = document.getElementById('pdf-btn-text');
+  const pdfRow      = document.getElementById('pdf-row');
+  const liveCount   = document.getElementById('live-view-count');
+
+  /* ── Config (from Django template) ──────────────────────────── */
+  const ACCESS_URL = agreeBtn ? agreeBtn.dataset.accessUrl : null;
+  const CSRF_TOKEN = '{{ csrf_token }}';
+
+  /* ── State ───────────────────────────────────────────────────── */
+  let pdfUnlocked  = false;   // true once we have a valid signed URL
+  let activeUrl    = null;    // the signed PDF serve URL
+
+  /* ── Modal helpers ───────────────────────────────────────────── */
+  function openModal () {
+    modal.classList.remove('hidden');
+    document.body.classList.add('modal-open');
+    agreeBtn.focus();
+    hideError();
+  }
+
+  function closeModal () {
+    modal.classList.add('hidden');
+    document.body.classList.remove('modal-open');
+    pdfLink && pdfLink.focus();
+  }
+
+  function showError (msg) {
+    errorText.textContent = msg;
+    errorBox.classList.remove('hidden');
+  }
+
+  function hideError () {
+    errorBox.classList.add('hidden');
+    errorText.textContent = '';
+  }
+
+  /* ── Intercept PDF link click ────────────────────────────────── */
+  if (pdfLink) {
+    pdfLink.addEventListener('click', function (e) {
+      e.preventDefault();
+
+      if (pdfUnlocked && activeUrl) {
+        // Already unlocked — open immediately
+        window.open(activeUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      openModal();
+    });
+  }
+
+  /* ── Modal: close actions ────────────────────────────────────── */
+  [cancelBtn, closeBtn].forEach(btn => {
+    btn && btn.addEventListener('click', closeModal);
+  });
+
+  modal && modal.addEventListener('click', function (e) {
+    if (e.target === modal) closeModal();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+      closeModal();
+    }
+  });
+
+  /* ── Modal: "I Agree" ────────────────────────────────────────── */
+  if (agreeBtn) {
+    agreeBtn.addEventListener('click', async function () {
+      if (agreeBtn.disabled) return;
+
+      agreeBtn.disabled = true;
+      agreeBtn.classList.add('loading');
+      hideError();
+
+      try {
+        const resp = await fetch(ACCESS_URL, {
+          method:  'POST',
+          headers: {
+            'X-CSRFToken':  CSRF_TOKEN,
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          credentials: 'same-origin',
+        });
+
+        const data = await resp.json();
+
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || 'Server error — please try again.');
+        }
+
+        /* ── Success path ────────────────────────────────────────── */
+        activeUrl   = data.url;
+        pdfUnlocked = true;
+
+        closeModal();
+        _onUnlocked(data.url);
+
+      } catch (err) {
+        console.error('[CG] PdfAccess error:', err);
+        showError(err.message || 'Something went wrong. Please try again.');
+        agreeBtn.disabled = false;
+        agreeBtn.classList.remove('loading');
+      }
+    });
+  }
+
+  /* ── Post-unlock UI update ───────────────────────────────────── */
+  function _onUnlocked (url) {
+    /* 1. Flash the PDF row */
+    pdfRow && pdfRow.classList.add('pdf-success-flash');
+
+    /* 2. Update the link: remove locked styles, add unlocked styles */
+    if (pdfLink) {
+      pdfLink.classList.remove('pdf-link-locked');
+      pdfLink.classList.add('pdf-link-unlocked');
+      pdfLink.href = url;
+
+      /* Remove the tooltip span so it doesn't confuse screen-readers */
+      const tip = pdfLink.querySelector('.lock-tooltip');
+      if (tip) tip.remove();
+    }
+
+    /* 3. Swap lock icon → open-lock icon */
+    if (lockIcon) {
+      lockIcon.innerHTML = `
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M8 11V7a4 4 0 018 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+        </svg>`;
+    }
+
+    /* 4. Update button text */
+    if (btnText) btnText.textContent = 'Open PDF ↗';
+
+    /* 5. Update status text */
+    if (statusText) statusText.textContent = 'Access granted — document opening in new tab';
+
+    /* 6. Increment the live view counter in the sidebar */
+    if (liveCount) {
+      const current = parseInt(liveCount.textContent, 10) || 0;
+      liveCount.textContent = current + 1;
+
+      /* Brief amber pulse on the counter */
+      liveCount.style.transition = 'transform .2s ease';
+      liveCount.style.transform  = 'scale(1.25)';
+      setTimeout(() => { liveCount.style.transform = 'scale(1)'; }, 220);
+    }
+
+    /* 7. Open the PDF in a new tab */
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+})();
+</script>
+{% endif %}
+{% endblock %}

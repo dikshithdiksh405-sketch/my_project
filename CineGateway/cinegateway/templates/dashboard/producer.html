@@ -1,0 +1,436 @@
+{% extends "cinegateway/base.html" %}
+{% load static %}
+
+{% block title %}Explore Pitches{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Genre pill colours ──────────────────────────────── */
+  .genre-action      { background: rgba(220,38,38,0.12);  color: #fca5a5; border-color: rgba(220,38,38,0.25);  }
+  .genre-drama       { background: rgba(147,51,234,0.12); color: #d8b4fe; border-color: rgba(147,51,234,0.25); }
+  .genre-comedy      { background: rgba(234,179,8,0.12);  color: #fde047; border-color: rgba(234,179,8,0.25);  }
+  .genre-thriller    { background: rgba(15,118,110,0.12); color: #5eead4; border-color: rgba(15,118,110,0.25); }
+  .genre-horror      { background: rgba(99,102,241,0.12); color: #a5b4fc; border-color: rgba(99,102,241,0.25); }
+  .genre-romance     { background: rgba(236,72,153,0.12); color: #f9a8d4; border-color: rgba(236,72,153,0.25); }
+  .genre-sci_fi      { background: rgba(6,182,212,0.12);  color: #67e8f9; border-color: rgba(6,182,212,0.25);  }
+  .genre-documentary { background: rgba(234,88,12,0.12);  color: #fdba74; border-color: rgba(234,88,12,0.25);  }
+  .genre-animation   { background: rgba(16,185,129,0.12); color: #6ee7b7; border-color: rgba(16,185,129,0.25); }
+  .genre-other       { background: rgba(100,116,139,0.12);color: #94a3b8; border-color: rgba(100,116,139,0.25);}
+
+  /* ── Pitch card ──────────────────────────────────────── */
+  .pitch-card {
+    position: relative;
+    overflow: hidden;
+  }
+  .pitch-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(201,144,42,0.04) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+  .pitch-card:hover::after { opacity: 1; }
+
+  /* ── View count eyeball ──────────────────────────────── */
+  .eye-glow { filter: drop-shadow(0 0 4px rgba(201,144,42,0.5)); }
+
+  /* ── Pledged badge ───────────────────────────────────── */
+  .pledged-badge {
+    background: rgba(201,144,42,0.12);
+    color: #e8b84b;
+    border: 1px solid rgba(201,144,42,0.3);
+  }
+
+  /* ── Search input focus ring ─────────────────────────── */
+  .search-input:focus {
+    outline: none;
+    border-color: rgba(201,144,42,0.5);
+    box-shadow: 0 0 0 3px rgba(201,144,42,0.08);
+  }
+
+  /* ── Filter chip active state ────────────────────────── */
+  .filter-chip.active {
+    background: #c9902a;
+    color: #0a0908;
+    border-color: #c9902a;
+  }
+
+  /* ── Recent views timeline ───────────────────────────── */
+  .timeline-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #c9902a;
+    flex-shrink: 0;
+    box-shadow: 0 0 8px rgba(201,144,42,0.5);
+  }
+  .timeline-line {
+    width: 1px;
+    background: linear-gradient(180deg, #c9902a, transparent);
+    margin: 2px auto;
+    flex-shrink: 0;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+  <!-- ══ Page header ════════════════════════════════════════════════ -->
+  <header class="mb-10 page-enter">
+    <p class="text-xs font-mono text-amber uppercase tracking-widest mb-1">Producer Suite</p>
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <h1 class="font-display text-4xl sm:text-5xl font-light text-cream leading-tight">
+        Discover<br/>
+        <em class="not-italic font-semibold text-amber">Exceptional Stories</em>
+      </h1>
+      <div class="text-right hidden sm:block">
+        <p class="text-xs text-cream/30 font-mono">Logged in as</p>
+        <p class="text-sm text-cream font-medium">{{ user.get_full_name|default:user.username }}</p>
+        <p class="text-xs text-amber font-mono">{{ user.production_company|default:"Independent Producer" }}</p>
+      </div>
+    </div>
+
+    <!-- Identity notice -->
+    {% if not identity_verified and not identity_verification_pending %}
+      <div class="mt-6 flex items-start gap-3 bg-amber/5 border border-amber/25 p-4">
+        <svg class="w-5 h-5 text-amber flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        <div>
+          <p class="text-sm font-medium text-amber">Complete your Producer verification</p>
+          <p class="text-xs text-cream/50 mt-0.5">Verify with Aadhaar / PAN to unlock full pitch access and contact creators directly.</p>
+        </div>
+        <a href="{% url 'verify_identity' %}" class="ml-auto text-xs font-mono text-amber border border-amber/30 px-3 py-1.5 hover:bg-amber/10 transition-colors flex-shrink-0">
+          Verify →
+        </a>
+      </div>
+    {% endif %}
+  </header>
+
+  <div class="gold-divider mb-10 page-enter page-enter-1"></div>
+
+  <!-- ══ Stats strip ═══════════════════════════════════════════════ -->
+  <section class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-12 page-enter page-enter-1">
+    <div class="stat-card cg-card p-5">
+      <p class="text-xs font-mono text-cream/35 uppercase tracking-widest mb-2">Pitches Pledged</p>
+      <p class="stat-num text-4xl font-semibold">{{ pledged_pitches|length|default:"0" }}</p>
+      <p class="text-xs text-cream/40 mt-1">confidential access</p>
+    </div>
+    <div class="stat-card cg-card p-5">
+      <p class="text-xs font-mono text-cream/35 uppercase tracking-widest mb-2">Total Viewed</p>
+      <p class="stat-num text-4xl font-semibold">{{ recent_views|length|default:"0" }}</p>
+      <p class="text-xs text-cream/40 mt-1">recent sessions</p>
+    </div>
+    <div class="stat-card cg-card p-5">
+      <p class="text-xs font-mono text-cream/35 uppercase tracking-widest mb-2">Est. Since</p>
+      <p class="stat-num text-4xl font-semibold">{{ user.year_established|default:"—" }}</p>
+      <p class="text-xs text-cream/40 mt-1">company founded</p>
+    </div>
+    <div class="stat-card cg-card p-5">
+      <p class="text-xs font-mono text-cream/35 uppercase tracking-widest mb-2">Location</p>
+      <p class="text-lg font-display font-semibold text-amber leading-tight mt-1">{{ user.company_location|default:"—" }}</p>
+      <p class="text-xs text-cream/40 mt-1">base of operations</p>
+    </div>
+  </section>
+
+  <!-- ══ Main two-col layout ════════════════════════════════════════ -->
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+
+    <!-- Left: Explore pitches (2/3 width) -->
+    <div class="xl:col-span-2">
+
+      <!-- ── Search + filter bar ──────────────────────────────────── -->
+      <div id="explore" class="mb-6 page-enter page-enter-2">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <!-- Search -->
+          <div class="relative flex-1">
+            <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-cream/30" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text"
+                   id="pitch-search"
+                   placeholder="Search pitches by title or creator…"
+                   class="search-input w-full bg-slate2 border border-slate2-border text-cream text-sm pl-10 pr-4 py-2.5 font-body placeholder:text-cream/25" />
+          </div>
+          <!-- Sort -->
+          <select id="pitch-sort"
+                  class="bg-slate2 border border-slate2-border text-cream text-sm px-4 py-2.5 font-mono focus:outline-none focus:border-amber/50 cursor-pointer">
+            <option value="recent">Most Recent</option>
+            <option value="views">Most Viewed</option>
+            <option value="az">A → Z</option>
+          </select>
+        </div>
+
+        <!-- Genre filter chips -->
+        <div class="flex flex-wrap gap-2 mt-3" id="genre-filters">
+          <button class="filter-chip active text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 border border-slate2-border text-cream/50 hover:text-cream transition-colors" data-genre="all">All</button>
+          {% for code, label in pitch.genre_choices %}
+          <button class="filter-chip text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 border border-slate2-border text-cream/50 hover:text-cream transition-colors" data-genre="{{ code }}">{{ label }}</button>
+          {% empty %}
+          <button class="filter-chip text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 border border-slate2-border text-cream/50 hover:text-cream transition-colors" data-genre="drama">Drama</button>
+          <button class="filter-chip text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 border border-slate2-border text-cream/50 hover:text-cream transition-colors" data-genre="action">Action</button>
+          <button class="filter-chip text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 border border-slate2-border text-cream/50 hover:text-cream transition-colors" data-genre="thriller">Thriller</button>
+          <button class="filter-chip text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 border border-slate2-border text-cream/50 hover:text-cream transition-colors" data-genre="comedy">Comedy</button>
+          <button class="filter-chip text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 border border-slate2-border text-cream/50 hover:text-cream transition-colors" data-genre="sci_fi">Sci-Fi</button>
+          <button class="filter-chip text-[10px] font-mono uppercase tracking-widest px-3 py-1.5 border border-slate2-border text-cream/50 hover:text-cream transition-colors" data-genre="documentary">Documentary</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- ── Pitch grid ───────────────────────────────────────────── -->
+      <div id="pitch-grid" class="space-y-4 page-enter page-enter-3">
+
+        {% with all_pitches=pledged_pitches %}
+        {% if all_pitches %}
+          {% for pitch in all_pitches %}
+            <article class="pitch-card cg-card overflow-hidden"
+                     data-genre="{{ pitch.genre }}"
+                     data-title="{{ pitch.title|lower }}"
+                     data-creator="{{ pitch.creator.get_full_name|lower|default:pitch.creator.username|lower }}"
+                     data-views="{{ pitch.view_count }}">
+
+              <div class="p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-start gap-4">
+
+                  <!-- Pitch info -->
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-2 flex-wrap">
+                      <span class="genre-{{ pitch.genre }} text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 border rounded-sm">
+                        {{ pitch.get_genre_display }}
+                      </span>
+                      <!-- Pledged indicator -->
+                      <span class="pledged-badge text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-sm flex items-center gap-1">
+                        <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        Pledged
+                      </span>
+                      {% if pitch.short_film_url or pitch.short_film_file %}
+                        <span class="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 border border-cream/10 text-cream/25 rounded-sm">
+                          ▶ Film
+                        </span>
+                      {% endif %}
+                    </div>
+
+                    <h3 class="font-display text-xl sm:text-2xl font-semibold text-cream hover:text-amber transition-colors cursor-pointer"
+                        data-pitch-url="{% url 'pitch_detail' pitch.pk %}">
+                      {{ pitch.title }}
+                    </h3>
+
+                    <div class="flex items-center gap-3 mt-2 flex-wrap">
+                      <div class="flex items-center gap-1.5">
+                        {% if pitch.creator.profile_photo %}
+                          <img src="{{ pitch.creator.profile_photo.url }}"
+                               class="w-5 h-5 rounded-sm object-cover border border-amber/20"
+                               alt="{{ pitch.creator.username }}"/>
+                        {% else %}
+                          <div class="w-5 h-5 rounded-sm bg-slate2-mid border border-amber/20 flex items-center justify-center text-[8px] font-bold text-amber">
+                            {{ pitch.creator.get_full_name|first|upper|default:pitch.creator.username|first|upper }}
+                          </div>
+                        {% endif %}
+                        <span class="text-xs text-cream/45">
+                          {{ pitch.creator.get_full_name|default:pitch.creator.username }}
+                        </span>
+                      </div>
+                      <span class="text-cream/15">·</span>
+                      <span class="text-xs text-cream/30 font-mono">{{ pitch.created_at|date:"d M Y" }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Right: view count + CTA -->
+                  <div class="flex sm:flex-col items-center sm:items-end gap-4 sm:gap-3 flex-shrink-0">
+                    <div class="flex items-center gap-1.5">
+                      <svg class="w-4 h-4 text-amber/60 eye-glow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                      <span class="text-sm font-mono text-amber/70">{{ pitch.view_count }}</span>
+                    </div>
+                    <a href="{% url 'pitch_detail' pitch.pk %}"
+                       class="text-xs font-mono bg-amber/10 text-amber border border-amber/30 px-4 py-2 hover:bg-amber hover:text-noir transition-all duration-200">
+                      Read Pitch →
+                    </a>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- Bottom highlight on hover -->
+              <div class="h-px bg-gradient-to-r from-transparent via-amber/30 to-transparent scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-500"></div>
+            </article>
+          {% endfor %}
+
+        {% else %}
+          <!-- Explore empty state -->
+          <div class="cg-card p-14 text-center">
+            <div class="w-16 h-16 mx-auto mb-5 relative">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+                <circle cx="32" cy="32" r="30" stroke="rgba(201,144,42,0.2)" stroke-width="1"/>
+                <circle cx="32" cy="32" r="20" stroke="rgba(201,144,42,0.35)" stroke-width="1"/>
+                <circle cx="32" cy="32" r="8" fill="rgba(201,144,42,0.15)" stroke="rgba(201,144,42,0.5)" stroke-width="1"/>
+                <line x1="46" y1="46" x2="56" y2="56" stroke="#c9902a" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <p class="font-display text-2xl text-cream/30 mb-2">No pitches pledged yet</p>
+            <p class="text-sm text-cream/25 max-w-xs mx-auto">
+              Browse available pitches, accept the confidentiality pledge, and unlock the full creative brief.
+            </p>
+          </div>
+        {% endif %}
+        {% endwith %}
+
+      </div><!-- /#pitch-grid -->
+    </div><!-- /left col -->
+
+    <!-- Right: sidebar (1/3 width) -->
+    <aside class="space-y-6 page-enter page-enter-4">
+
+      <!-- ── Recently Viewed ───────────────────────────────────────── -->
+      <div class="cg-card p-5">
+        <h3 class="font-display text-lg font-semibold text-cream mb-4 flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Recent Activity
+        </h3>
+
+        {% if recent_views %}
+          <div class="space-y-0" id="pledged">
+            {% for view in recent_views %}
+              <div class="flex gap-3 py-3 {% if not forloop.last %}border-b border-slate2-border{% endif %}">
+                <!-- Timeline -->
+                <div class="flex flex-col items-center pt-1">
+                  <div class="timeline-dot"></div>
+                  {% if not forloop.last %}<div class="timeline-line flex-1 mt-1" style="height:calc(100% - 8px)"></div>{% endif %}
+                </div>
+                <!-- Content -->
+                <div class="flex-1 min-w-0">
+                  <a href="{% url 'pitch_detail' view.pitch.pk %}"
+                     class="text-sm text-cream/80 hover:text-amber transition-colors font-medium truncate block">
+                    {{ view.pitch.title }}
+                  </a>
+                  <p class="text-xs text-cream/30 font-mono mt-0.5">
+                    by {{ view.pitch.creator.get_full_name|default:view.pitch.creator.username }}
+                  </p>
+                  <p class="text-[10px] text-cream/20 font-mono mt-1">{{ view.viewed_at|date:"d M, H:i" }}</p>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="py-6 text-center">
+            <p class="text-sm text-cream/25">No pitches viewed yet.</p>
+            <p class="text-xs text-cream/15 mt-1 font-mono">Pledge to a pitch to start exploring.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- ── Producer profile card ─────────────────────────────────── -->
+      <div class="cg-card p-5">
+        <div class="flex items-center gap-3 mb-4">
+          {% if user.profile_photo %}
+            <img src="{{ user.profile_photo.url }}" alt="{{ user.username }}"
+                 class="w-12 h-12 rounded-sm object-cover border border-amber/30"/>
+          {% else %}
+            <div class="w-12 h-12 rounded-sm bg-slate2-mid border border-amber/30 flex items-center justify-center text-amber font-display font-bold text-lg">
+              {{ user.get_full_name|first|upper|default:user.username|first|upper }}
+            </div>
+          {% endif %}
+          <div>
+            <p class="text-sm font-semibold text-cream">{{ user.get_full_name|default:user.username }}</p>
+            <p class="text-xs text-amber font-mono">{{ user.production_company|default:"Independent" }}</p>
+          </div>
+        </div>
+        <div class="gold-divider mb-4"></div>
+        <dl class="space-y-2 text-xs">
+          {% if user.company_location %}
+          <div class="flex justify-between">
+            <dt class="text-cream/35 font-mono">Location</dt>
+            <dd class="text-cream/70">{{ user.company_location }}</dd>
+          </div>
+          {% endif %}
+          {% if user.year_established %}
+          <div class="flex justify-between">
+            <dt class="text-cream/35 font-mono">Est.</dt>
+            <dd class="text-cream/70">{{ user.year_established }}</dd>
+          </div>
+          {% endif %}
+          <div class="flex justify-between">
+            <dt class="text-cream/35 font-mono">Status</dt>
+            <dd class="{% if identity_verified %}text-green-400{% elif identity_verification_pending %}text-amber/70{% else %}text-red-400/70{% endif %}">
+              {% if identity_verified %}Verified{% elif identity_verification_pending %}Pending{% else %}Unverified{% endif %}
+            </dd>
+          </div>
+        </dl>
+        <a href="#profile" class="mt-4 block text-center text-xs font-mono text-cream/35 hover:text-amber border border-slate2-border hover:border-amber/30 py-2 transition-colors">
+          Edit Profile
+        </a>
+      </div>
+
+      <!-- ── Legal reminder ─────────────────────────────────────────── -->
+      <div class="bg-amber/5 border border-amber/15 p-4">
+        <p class="text-[10px] font-mono text-amber/60 uppercase tracking-widest mb-1.5">Confidentiality Reminder</p>
+        <p class="text-xs text-cream/40 leading-relaxed">
+          All pitch content is protected under the Copyright Act, 1957. Your pledge is legally binding. Unauthorised reproduction or distribution may result in civil liability.
+        </p>
+      </div>
+
+    </aside>
+  </div><!-- /grid -->
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  // ── Client-side search + filter ──────────────────────────────────
+  const searchInput = document.getElementById('pitch-search');
+  const sortSelect  = document.getElementById('pitch-sort');
+  const grid        = document.getElementById('pitch-grid');
+  const filterBtns  = document.querySelectorAll('.filter-chip');
+  let   activeGenre = 'all';
+
+  function getCards() {
+    return Array.from(grid.querySelectorAll('article[data-genre]'));
+  }
+
+  function applyFilters() {
+    const query = (searchInput?.value || '').toLowerCase().trim();
+    getCards().forEach(card => {
+      const genre   = card.dataset.genre   || '';
+      const title   = card.dataset.title   || '';
+      const creator = card.dataset.creator || '';
+      const matchGenre  = activeGenre === 'all' || genre === activeGenre;
+      const matchSearch = !query || title.includes(query) || creator.includes(query);
+      card.style.display = (matchGenre && matchSearch) ? '' : 'none';
+    });
+    applySort();
+  }
+
+  function applySort() {
+    const val   = sortSelect?.value || 'recent';
+    const cards = getCards().filter(c => c.style.display !== 'none');
+    cards.sort((a, b) => {
+      if (val === 'views') return parseInt(b.dataset.views||0) - parseInt(a.dataset.views||0);
+      if (val === 'az')    return (a.dataset.title||'').localeCompare(b.dataset.title||'');
+      return 0; // default: keep server order (most recent)
+    });
+    cards.forEach(c => grid.appendChild(c));
+  }
+
+  // Genre chips
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeGenre = btn.dataset.genre;
+      applyFilters();
+    });
+  });
+
+  searchInput?.addEventListener('input', applyFilters);
+  sortSelect?.addEventListener('change', applyFilters);
+
+  // Handle pitch title clicks
+  document.querySelectorAll('h3[data-pitch-url]').forEach(title => {
+    title.addEventListener('click', () => {
+      const url = title.getAttribute('data-pitch-url');
+      if (url) window.location = url;
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,207 @@
+{% extends "cinegateway/base.html" %}
+{% block title %}Terms &amp; Conditions{% endblock %}
+
+{% block extra_head %}
+<style>
+  input[type="checkbox"].cg-checkbox {
+    appearance:none; width:20px; height:20px; min-width:20px;
+    border:1px solid #4a4640; background:#1c1a18;
+    cursor:pointer; position:relative; margin-top:2px;
+    transition:border-color .2s, background .2s;
+  }
+  input[type="checkbox"].cg-checkbox:checked { background:#c9902a; border-color:#c9902a; }
+  input[type="checkbox"].cg-checkbox:checked::after {
+    content:''; position:absolute; top:3px; left:6px;
+    width:5px; height:9px;
+    border:2px solid #0a0908; border-top:none; border-left:none;
+    transform:rotate(45deg);
+  }
+  input[type="checkbox"].cg-checkbox:focus-visible { outline:2px solid rgba(201,144,42,.6); outline-offset:2px; }
+  .tc-scroll {
+    max-height:420px; overflow-y:auto;
+    scrollbar-width:thin; scrollbar-color:#4a4640 #150f0a;
+  }
+  .tc-scroll::-webkit-scrollbar       { width:4px; }
+  .tc-scroll::-webkit-scrollbar-track { background:#150f0a; }
+  .tc-scroll::-webkit-scrollbar-thumb { background:#4a4640; border-radius:2px; }
+  #agree-submit:disabled { opacity:.4; cursor:not-allowed; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+
+  <div class="text-center mb-8 page-enter">
+    <p class="text-xs font-mono text-amber uppercase tracking-widest mb-2">One More Step</p>
+    <h1 class="font-display text-4xl font-semibold text-cream">Terms &amp; Conditions</h1>
+    <p class="text-sm text-cream/40 mt-2">
+      Welcome, <strong class="text-cream/70">{{ user_display }}</strong>
+      <span class="text-amber font-mono text-xs ml-2">({{ user_role }})</span>
+    </p>
+    <p class="text-xs text-cream/30 font-mono mt-1">Read all terms before entering CineGateway.</p>
+  </div>
+
+  <div class="gold-divider mb-8 page-enter page-enter-1"></div>
+
+  <form method="post" action="{% url 'login_agreement' %}" novalidate class="page-enter page-enter-2">
+    {% csrf_token %}
+    {{ form.pending_user_id }}
+
+    <!-- T&C scroll box -->
+    <div class="cg-card mb-6">
+      <div class="flex items-center gap-2 px-5 py-4 border-b border-slate2-border">
+        <svg class="w-4 h-4 text-amber/60 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        <span class="text-xs font-mono text-cream/40 uppercase tracking-widest">CineGateway — Terms &amp; Conditions</span>
+      </div>
+
+      <div class="tc-scroll px-5 py-5 space-y-5 text-sm text-cream/60 leading-relaxed" tabindex="0">
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">1. Acceptance of Terms</p>
+          <p>By logging into CineGateway, you agree to comply with all platform rules, policies, and applicable laws. If you do not agree, you must not access or use the platform.</p>
+        </div>
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">2. User Responsibility</p>
+          <ul class="list-disc list-inside space-y-1 text-cream/55">
+            <li>You are responsible for maintaining the confidentiality of your login credentials.</li>
+            <li>You agree to provide accurate and authentic information during registration.</li>
+            <li>Any misuse of your account is your sole responsibility.</li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">3. Role-Based Usage</p>
+          <ul class="list-disc list-inside space-y-1 text-cream/55">
+            <li>Creators can upload pitch decks and related content.</li>
+            <li>Producers can view pitches only after verification and agreement.</li>
+            <li>Users must not misuse platform features beyond their assigned role.</li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">4. Content Ownership</p>
+          <ul class="list-disc list-inside space-y-1 text-cream/55">
+            <li>Creators retain full ownership of the content they upload.</li>
+            <li>CineGateway does not claim ownership of any user-submitted content.</li>
+            <li>Users must ensure that the content uploaded is original and lawful.</li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">5. Restricted Access &amp; Confidentiality</p>
+          <ul class="list-disc list-inside space-y-1 text-cream/55">
+            <li>Only verified producers are allowed to view pitch content.</li>
+            <li>Producers agree not to copy, reproduce, or distribute any idea without permission.</li>
+            <li>Unauthorised sharing of content is strictly prohibited.</li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">6. No Guarantee of Protection</p>
+          <ul class="list-disc list-inside space-y-1 text-cream/55">
+            <li>CineGateway provides timestamping and controlled access for transparency.</li>
+            <li>However, it does not guarantee complete protection against idea theft.</li>
+            <li>Users are advised to take additional legal measures if required.</li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">7. Activity Tracking</p>
+          <p class="text-cream/55">The platform records user activities including pitch views and login history. This data is used solely to ensure transparency and system functionality.</p>
+        </div>
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">8. Communication Policy</p>
+          <ul class="list-disc list-inside space-y-1 text-cream/55">
+            <li>Users may communicate through the platform messaging system.</li>
+            <li>Any misuse, harassment, or inappropriate behaviour is strictly prohibited.</li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">9. Account Suspension</p>
+          <p class="text-cream/55">CineGateway reserves the right to suspend or terminate accounts and remove content if any user violates these terms and conditions.</p>
+        </div>
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">10. Limitation of Liability</p>
+          <ul class="list-disc list-inside space-y-1 text-cream/55">
+            <li>CineGateway acts as an intermediary platform only.</li>
+            <li>It is not responsible for disputes between creators and producers.</li>
+            <li>The platform does not guarantee successful collaboration or project outcomes.</li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="font-semibold text-cream/80 mb-1">11. Modifications to Terms</p>
+          <p class="text-cream/55">Terms and conditions may be updated at any time. Continued use of the platform implies acceptance of updated terms.</p>
+        </div>
+
+        <div class="bg-amber/5 border border-amber/20 p-4">
+          <p class="font-semibold text-amber mb-1">12. Agreement Confirmation</p>
+          <p class="text-cream/65">By clicking <strong class="text-cream">"I Agree"</strong> below, you confirm that you have read, understood, and accepted all of the above terms and conditions in full.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Checkbox 1 -->
+    <div class="cg-card p-5 mb-3">
+      <label class="flex items-start gap-3 cursor-pointer">
+        <input type="checkbox" id="id_agree_terms" name="agree_terms"
+               class="cg-checkbox" required aria-required="true"/>
+        <span class="text-sm text-cream/70 leading-relaxed">
+          I have read and fully accept all 12 clauses of the CineGateway
+          <strong class="text-cream/90">Terms &amp; Conditions</strong>. I understand that all
+          creative content is protected under the Indian Copyright Act, 1957.
+        </span>
+      </label>
+      {% if form.agree_terms.errors %}
+        <p class="text-xs text-red-400 mt-3 ml-9" role="alert">{{ form.agree_terms.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    <!-- Checkbox 2 -->
+    <div class="cg-card p-5 mb-6">
+      <label class="flex items-start gap-3 cursor-pointer">
+        <input type="checkbox" id="id_agree_platform_rules" name="agree_platform_rules"
+               class="cg-checkbox" required aria-required="true"/>
+        <span class="text-sm text-cream/70 leading-relaxed">
+          I agree to act in good faith, maintain strict confidentiality of all pitches I access,
+          and not to solicit or contact creators outside CineGateway for purposes related to
+          content discovered herein without their explicit written consent.
+        </span>
+      </label>
+      {% if form.agree_platform_rules.errors %}
+        <p class="text-xs text-red-400 mt-3 ml-9" role="alert">{{ form.agree_platform_rules.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    <button type="submit" id="agree-submit" disabled
+            class="w-full py-4 bg-amber text-noir text-sm font-semibold hover:bg-amber-light transition-colors">
+      I Agree — Enter CineGateway →
+    </button>
+    <p class="text-[10px] text-cream/20 font-mono text-center mt-3">
+      This agreement is timestamped and recorded with your account and IP address.
+    </p>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const cb1 = document.getElementById('id_agree_terms');
+  const cb2  = document.getElementById('id_agree_platform_rules');
+  const btn  = document.getElementById('agree-submit');
+  function sync() { btn.disabled = !(cb1.checked && cb2.checked); }
+  cb1.addEventListener('change', sync);
+  cb2.addEventListener('change', sync);
+  sync();
+  btn.closest('form').addEventListener('submit', () => {
+    btn.disabled = true; btn.textContent = 'Submitting…';
+  });
+})();
+</script>
+{% endblock %}

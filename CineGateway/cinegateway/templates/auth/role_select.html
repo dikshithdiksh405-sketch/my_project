@@ -1,0 +1,87 @@
+{% extends "cinegateway/base.html" %}
+{% block title %}Join CineGateway{% endblock %}
+
+{% block content %}
+<div class="min-h-[80vh] flex items-center justify-center px-4 py-16">
+  <div class="w-full max-w-lg">
+
+    <!-- Header -->
+    <div class="text-center mb-10 page-enter">
+      <p class="text-xs font-mono text-amber uppercase tracking-widest mb-3">New Account</p>
+      <h1 class="font-display text-4xl sm:text-5xl font-semibold text-cream mb-3">
+        I am joining as a…
+      </h1>
+      <p class="text-sm text-cream/40">Choose your role to get started. You cannot change this later.</p>
+    </div>
+
+    <div class="gold-divider mb-10 page-enter page-enter-1"></div>
+
+    <!-- Role cards -->
+    <form method="post" action="{% url 'register' %}">
+      {% csrf_token %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8 page-enter page-enter-2">
+
+        <!-- Creator card -->
+        <label for="role-creator"
+               class="role-card cg-card p-6 cursor-pointer flex flex-col items-start gap-4 border-2 border-transparent has-[:checked]:border-amber transition-all duration-200">
+          <input type="radio" id="role-creator" name="role" value="creator" class="sr-only" required />
+          <div class="w-10 h-10 border border-amber/30 flex items-center justify-center">
+            <svg class="w-5 h-5 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+            </svg>
+          </div>
+          <div>
+            <p class="font-display text-xl font-semibold text-cream mb-1">Creator</p>
+            <p class="text-xs text-cream/45 leading-relaxed">Writer or Director with a story to pitch to producers.</p>
+          </div>
+          <div class="mt-auto w-full h-0.5 bg-amber scale-x-0 has-checked:scale-x-100 transition-transform origin-left duration-300"></div>
+        </label>
+
+        <!-- Producer card -->
+        <label for="role-producer"
+               class="role-card cg-card p-6 cursor-pointer flex flex-col items-start gap-4 border-2 border-transparent has-[:checked]:border-amber transition-all duration-200">
+          <input type="radio" id="role-producer" name="role" value="producer" class="sr-only" required />
+          <div class="w-10 h-10 border border-amber/30 flex items-center justify-center">
+            <svg class="w-5 h-5 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/>
+            </svg>
+          </div>
+          <div>
+            <p class="font-display text-xl font-semibold text-cream mb-1">Producer</p>
+            <p class="text-xs text-cream/45 leading-relaxed">Production company or independent producer scouting talent.</p>
+          </div>
+        </label>
+
+      </div>
+
+      {% if form.role.errors %}
+        <p class="text-xs text-red-400 text-center mb-4" role="alert">{{ form.role.errors.0 }}</p>
+      {% endif %}
+
+      <div class="page-enter page-enter-3">
+        <button type="submit"
+                class="w-full py-4 bg-amber text-noir text-sm font-semibold hover:bg-amber-light transition-colors">
+          Continue →
+        </button>
+        <p class="text-center text-xs text-cream/30 mt-4">
+          Already have an account?
+          <a href="{% url 'login' %}" class="text-amber hover:underline">Sign in</a>
+        </p>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+{% block extra_js %}
+<script>
+  /* Highlight selected card visually */
+  document.querySelectorAll('.role-card input[type=radio]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      document.querySelectorAll('.role-card').forEach(c => c.classList.remove('border-amber'));
+      radio.closest('.role-card').classList.add('border-amber');
+    });
+  });
+</script>
+{% endblock %}
+{% endblock %}

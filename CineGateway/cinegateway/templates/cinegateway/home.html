@@ -1,0 +1,293 @@
+{% extends "cinegateway/base.html" %}
+{% block title %}CineGateway — Where Stories Find Their Stage{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── Hero ─────────────────────────────────────────────────────── */
+  .hero-bg {
+    background:
+      linear-gradient(to bottom, rgba(10,9,8,0.55) 0%, rgba(10,9,8,0.85) 60%, #0a0908 100%),
+      url('https://images.unsplash.com/photo-1485846234645-a62644f84728?w=1600&q=80&auto=format&fit=crop') center/cover no-repeat;
+    min-height: 92vh;
+  }
+
+  /* ── Floating film-reel numbers ───────────────────────────────── */
+  .reel-num {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 120px;
+    font-weight: 700;
+    color: rgba(201,144,42,0.06);
+    position: absolute;
+    line-height: 1;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  /* ── Feature card hover lift ─────────────────────────────────── */
+  .feature-card {
+    transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease;
+  }
+  .feature-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(201,144,42,0.35);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6), 0 0 20px rgba(201,144,42,0.1);
+  }
+
+  /* ── Image card tilt ─────────────────────────────────────────── */
+  .img-card { transition: transform .4s ease; }
+  .img-card:hover { transform: scale(1.02); }
+
+  /* ── Stat counter ────────────────────────────────────────────── */
+  .stat-glow {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    background: linear-gradient(90deg, #c9902a, #f5d57a, #c9902a);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 3s linear infinite;
+  }
+
+  /* ── Scroll-reveal ───────────────────────────────────────────── */
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity .6s ease, transform .6s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: .1s; }
+  .reveal-delay-2 { transition-delay: .2s; }
+  .reveal-delay-3 { transition-delay: .3s; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ══ HERO ═══════════════════════════════════════════════════════ -->
+<section class="hero-bg relative flex flex-col items-center justify-center text-center px-4 overflow-hidden">
+
+  <!-- Decorative reel numbers -->
+  <span class="reel-num" style="top:10%; left:-2%">01</span>
+  <span class="reel-num" style="bottom:15%; right:-1%">02</span>
+
+  <!-- Film-strip top accent already in base.html -->
+
+  <div class="relative z-10 max-w-4xl mx-auto pt-28 pb-20">
+    <p class="text-xs font-mono text-amber uppercase tracking-[.25em] mb-5 page-enter">
+      India's Creative Film Platform
+    </p>
+
+    <h1 class="font-display text-5xl sm:text-6xl lg:text-7xl font-semibold text-cream leading-[1.1] mb-6 page-enter page-enter-1">
+      Where Stories<br/>
+      <em class="not-italic text-amber">Find Their Stage</em>
+    </h1>
+
+    <p class="text-base sm:text-lg text-cream/55 max-w-xl mx-auto leading-relaxed mb-10 page-enter page-enter-2">
+      CineGateway connects talented creators with verified producers in a
+      secure, transparent, and professional ecosystem — built for Indian cinema.
+    </p>
+
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 page-enter page-enter-3">
+      <a href="{% url 'register' %}"
+         class="inline-flex items-center gap-2 bg-amber text-noir text-sm font-semibold px-8 py-4 hover:bg-amber-light transition-colors group">
+        <svg class="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        Join CineGateway
+      </a>
+      <a href="#about"
+         class="inline-flex items-center gap-2 text-sm font-medium text-cream/60 border border-slate2-border px-8 py-4 hover:text-cream hover:border-amber/40 transition-colors">
+        Learn More ↓
+      </a>
+    </div>
+  </div>
+
+  <!-- Scroll indicator -->
+  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce opacity-40">
+    <svg class="w-5 h-5 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 9l-7 7-7-7"/></svg>
+  </div>
+</section>
+
+<!-- ══ STATS STRIP ════════════════════════════════════════════════ -->
+<section class="border-y border-slate2-border bg-slate2/40">
+  <div class="max-w-5xl mx-auto px-4 py-10 grid grid-cols-2 sm:grid-cols-4 gap-8 text-center">
+    <div class="reveal">
+      <p class="stat-glow text-5xl font-bold">500<span class="text-3xl">+</span></p>
+      <p class="text-xs text-cream/35 font-mono uppercase tracking-widest mt-2">Creators</p>
+    </div>
+    <div class="reveal reveal-delay-1">
+      <p class="stat-glow text-5xl font-bold">120<span class="text-3xl">+</span></p>
+      <p class="text-xs text-cream/35 font-mono uppercase tracking-widest mt-2">Verified Producers</p>
+    </div>
+    <div class="reveal reveal-delay-2">
+      <p class="stat-glow text-5xl font-bold">1.2K<span class="text-3xl">+</span></p>
+      <p class="text-xs text-cream/35 font-mono uppercase tracking-widest mt-2">Pitches Submitted</p>
+    </div>
+    <div class="reveal reveal-delay-3">
+      <p class="stat-glow text-5xl font-bold">40<span class="text-3xl">+</span></p>
+      <p class="text-xs text-cream/35 font-mono uppercase tracking-widest mt-2">Collaborations</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══ ABOUT US ═══════════════════════════════════════════════════ -->
+<section id="about" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+
+  <div class="text-center mb-16 reveal">
+    <p class="text-xs font-mono text-amber uppercase tracking-widest mb-3">About Us</p>
+    <h2 class="font-display text-4xl sm:text-5xl font-semibold text-cream">
+      Bridging the Gap Between<br/>
+      <em class="not-italic text-amber">Creators &amp; Producers</em>
+    </h2>
+  </div>
+
+  <!-- Three image cards -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
+
+    <!-- Image 1: Filmmaker on set -->
+    <div class="reveal reveal-delay-1 cg-card overflow-hidden">
+      <div class="h-56 overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80&auto=format&fit=crop"
+             alt="Filmmaker on set"
+             class="img-card w-full h-full object-cover"/>
+      </div>
+      <div class="p-5">
+        <p class="text-xs font-mono text-amber uppercase tracking-widest mb-2">For Creators</p>
+        <h3 class="font-display text-xl font-semibold text-cream mb-2">Showcase Your Vision</h3>
+        <p class="text-sm text-cream/50 leading-relaxed">
+          Upload pitch decks, story summaries, and short films. Present your ideas
+          to verified producers in a structured, professional environment.
+        </p>
+      </div>
+    </div>
+
+    <!-- Image 2: Film production / clapperboard -->
+    <div class="reveal reveal-delay-2 cg-card overflow-hidden">
+      <div class="h-56 overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1595769816263-9b910be24d5f?w=800&q=80&auto=format&fit=crop"
+             alt="Film production clapperboard"
+             class="img-card w-full h-full object-cover"/>
+      </div>
+      <div class="p-5">
+        <p class="text-xs font-mono text-amber uppercase tracking-widest mb-2">For Producers</p>
+        <h3 class="font-display text-xl font-semibold text-cream mb-2">Discover Fresh Talent</h3>
+        <p class="text-sm text-cream/50 leading-relaxed">
+          Browse curated pitches from emerging Indian writers and directors.
+          Access full story summaries after a simple confidentiality pledge.
+        </p>
+      </div>
+    </div>
+
+    <!-- Image 3: Cinema / audience -->
+    <div class="reveal reveal-delay-3 cg-card overflow-hidden">
+      <div class="h-56 overflow-hidden">
+        <img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800&q=80&auto=format&fit=crop"
+             alt="Cinema audience"
+             class="img-card w-full h-full object-cover"/>
+      </div>
+      <div class="p-5">
+        <p class="text-xs font-mono text-amber uppercase tracking-widest mb-2">Our Mission</p>
+        <h3 class="font-display text-xl font-semibold text-cream mb-2">Trust &amp; Transparency</h3>
+        <p class="text-sm text-cream/50 leading-relaxed">
+          Every interaction is logged, every pitch is protected. CineGateway
+          ensures a secure and professional ecosystem for Indian cinema.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- About text -->
+  <div class="max-w-3xl mx-auto text-center reveal">
+    <div class="gold-divider mb-10"></div>
+    <p class="text-base sm:text-lg text-cream/60 leading-relaxed mb-6">
+      CineGateway is a digital platform designed to bridge the gap between aspiring creators
+      and film producers. In the film industry, many talented individuals struggle to present
+      their ideas due to lack of access, networking opportunities, and a secure medium for
+      sharing creative content.
+    </p>
+    <p class="text-base sm:text-lg text-cream/60 leading-relaxed mb-6">
+      Our platform provides a structured and controlled environment where creators can showcase
+      their film ideas through pitch decks and video presentations. At the same time, verified
+      producers can explore these ideas efficiently and connect with creators for potential
+      collaboration.
+    </p>
+    <p class="text-base sm:text-lg text-cream/60 leading-relaxed">
+      CineGateway focuses on <strong class="text-cream/80">transparency</strong>,
+      <strong class="text-cream/80">accessibility</strong>, and
+      <strong class="text-cream/80">trust</strong> — ensuring that both creators and producers
+      can interact in a secure and professional ecosystem.
+    </p>
+    <div class="gold-divider mt-10"></div>
+  </div>
+</section>
+
+<!-- ══ HOW IT WORKS ═══════════════════════════════════════════════ -->
+<section class="bg-slate2/30 border-y border-slate2-border py-24">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center mb-14 reveal">
+      <p class="text-xs font-mono text-amber uppercase tracking-widest mb-3">Process</p>
+      <h2 class="font-display text-4xl font-semibold text-cream">How It Works</h2>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
+      {% for step in steps %}{% empty %}
+      <!-- Step 1 -->
+      <div class="feature-card cg-card p-6 text-center reveal reveal-delay-1">
+        <div class="w-12 h-12 border border-amber/30 flex items-center justify-center mx-auto mb-5">
+          <svg class="w-6 h-6 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        </div>
+        <p class="font-mono text-amber text-xs uppercase tracking-widest mb-2">Step 01</p>
+        <h3 class="font-display text-xl font-semibold text-cream mb-3">Register &amp; Verify</h3>
+        <p class="text-sm text-cream/45 leading-relaxed">Create your account as a Creator or Producer. Verify your identity with Aadhaar or PAN to unlock full access.</p>
+      </div>
+      <!-- Step 2 -->
+      <div class="feature-card cg-card p-6 text-center reveal reveal-delay-2">
+        <div class="w-12 h-12 border border-amber/30 flex items-center justify-center mx-auto mb-5">
+          <svg class="w-6 h-6 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        </div>
+        <p class="font-mono text-amber text-xs uppercase tracking-widest mb-2">Step 02</p>
+        <h3 class="font-display text-xl font-semibold text-cream mb-3">Submit or Explore</h3>
+        <p class="text-sm text-cream/45 leading-relaxed">Creators upload their pitch decks and short films. Producers browse and filter pitches by genre and style.</p>
+      </div>
+      <!-- Step 3 -->
+      <div class="feature-card cg-card p-6 text-center reveal reveal-delay-3">
+        <div class="w-12 h-12 border border-amber/30 flex items-center justify-center mx-auto mb-5">
+          <svg class="w-6 h-6 text-amber" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </div>
+        <p class="font-mono text-amber text-xs uppercase tracking-widest mb-2">Step 03</p>
+        <h3 class="font-display text-xl font-semibold text-cream mb-3">Pledge &amp; Collaborate</h3>
+        <p class="text-sm text-cream/45 leading-relaxed">Producers sign a confidentiality pledge before accessing full pitch content. Every view is logged for transparency.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ══ CTA ════════════════════════════════════════════════════════ -->
+<section class="py-24 text-center px-4">
+  <div class="max-w-2xl mx-auto reveal">
+    <p class="text-xs font-mono text-amber uppercase tracking-widest mb-4">Ready to Begin?</p>
+    <h2 class="font-display text-4xl sm:text-5xl font-semibold text-cream mb-6">
+      Your story deserves<br/><em class="not-italic text-amber">to be heard.</em>
+    </h2>
+    <p class="text-sm text-cream/40 mb-8">
+      Join thousands of Indian creators and producers already on the platform.
+    </p>
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+      <a href="{% url 'register' %}"
+         class="inline-flex items-center gap-2 bg-amber text-noir text-sm font-semibold px-8 py-4 hover:bg-amber-light transition-colors">
+        Get Started — It's Free
+      </a>
+      <a href="{% url 'login' %}"
+         class="text-sm font-medium text-cream/50 border border-slate2-border px-8 py-4 hover:text-cream hover:border-amber/40 transition-colors">
+        Sign In
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  /* ── Scroll-reveal observer ──────────────────────────────────── */
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+{% endblock %}
